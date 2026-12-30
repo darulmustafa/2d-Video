@@ -101,7 +101,6 @@
     if (!names) return;
     var W = state.W;
     var H = state.H;
-    var base = Math.min(W, H);
     var hit = CS.parser.lineAt(block, tAbs);
     var speaker = hit && hit.line ? hit.line.speaker : null;
     var lineLocal = hit ? hit.local : 0;
@@ -113,7 +112,10 @@
       var ch = state.chars[name] || (CS.characters.get ? CS.characters.get(name) : null);
       if (!ch) continue;
       var isSpeaking = speaker === name && !!hit;
-      var h = base * (block.cast.length > 1 ? 0.56 : 0.62) * (isSpeaking ? 1 : 0.94);
+      // উচ্চতা ফ্রেমের উচ্চতার অনুপাতে — ১৬:৯, ১:১, ৪:৫ সবখানে দৃশ্যের আসবাবের সঙ্গে একই সম্পর্ক থাকে
+      var wide = W > H;
+      var factor = block.cast.length > 1 ? (wide ? 0.38 : 0.315) : (wide ? 0.4 : 0.35);
+      var h = H * factor * (isSpeaking ? 1 : 0.94);
       var x = block.cast.length > 1 ? W * (i === 0 ? 0.32 : 0.68) : W * 0.5;
 
       var open = 0;

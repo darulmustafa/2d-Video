@@ -94,21 +94,28 @@
     ctx.moveTo(W * 0.08, H * 0.27);
     ctx.lineTo(W * 0.34, H * 0.27);
     ctx.stroke();
+    // পর্দার রড
+    ctx.fillStyle = '#8a7350';
+    ctx.fillRect(W * 0.03, H * 0.095, W * 0.36, H * 0.008);
+    U.circle(ctx, W * 0.03, H * 0.099, H * 0.011);
+    ctx.fill();
+    U.circle(ctx, W * 0.39, H * 0.099, H * 0.011);
+    ctx.fill();
     // পর্দা দোলে
     var sway = Math.sin(t * 0.9) * W * 0.004;
     ctx.fillStyle = 'rgba(214,120,120,0.75)';
     ctx.beginPath();
-    ctx.moveTo(W * 0.05, H * 0.1);
+    ctx.moveTo(W * 0.05, H * 0.105);
     ctx.quadraticCurveTo(W * 0.11 + sway, H * 0.3, W * 0.09, H * 0.47);
     ctx.lineTo(W * 0.16, H * 0.47);
-    ctx.quadraticCurveTo(W * 0.14 + sway, H * 0.28, W * 0.13, H * 0.1);
+    ctx.quadraticCurveTo(W * 0.14 + sway, H * 0.28, W * 0.13, H * 0.105);
     ctx.closePath();
     ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(W * 0.37, H * 0.1);
+    ctx.moveTo(W * 0.37, H * 0.105);
     ctx.quadraticCurveTo(W * 0.31 - sway, H * 0.3, W * 0.33, H * 0.47);
     ctx.lineTo(W * 0.26, H * 0.47);
-    ctx.quadraticCurveTo(W * 0.28 - sway, H * 0.28, W * 0.29, H * 0.1);
+    ctx.quadraticCurveTo(W * 0.28 - sway, H * 0.28, W * 0.29, H * 0.105);
     ctx.closePath();
     ctx.fill();
 
@@ -145,21 +152,51 @@
     ctx.lineTo(cx + Math.cos(ang / 12 - Math.PI / 2) * cr * 0.42, cy + Math.sin(ang / 12 - Math.PI / 2) * cr * 0.42);
     ctx.stroke();
 
-    // সোফা
-    ctx.fillStyle = '#4f7f96';
-    U.rr(ctx, W * 0.03, H * 0.5, W * 0.3, H * 0.17, W * 0.02);
+    // সোফা — পেছনের হেলান, দুই হাতল, দুই কুশন
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    U.ellipse(ctx, W * 0.18, H * 0.665, W * 0.17, H * 0.014);
+    ctx.fill();
+    ctx.fillStyle = '#48768c';
+    U.rr(ctx, W * 0.06, H * 0.49, W * 0.24, H * 0.12, W * 0.02);
     ctx.fill();
     ctx.fillStyle = '#5f93aa';
-    U.rr(ctx, W * 0.05, H * 0.545, W * 0.26, H * 0.1, W * 0.014);
+    U.rr(ctx, W * 0.075, H * 0.505, W * 0.21, H * 0.095, W * 0.016);
     ctx.fill();
-    ctx.fillStyle = '#7cb3c8';
-    U.rr(ctx, W * 0.075, H * 0.55, W * 0.06, H * 0.07, W * 0.012);
+    // বালিশ
+    ctx.save();
+    ctx.translate(W * 0.115, H * 0.545);
+    ctx.rotate(-0.14);
+    ctx.fillStyle = '#e8b17a';
+    U.rr(ctx, -W * 0.035, -H * 0.035, W * 0.07, H * 0.07, W * 0.012);
     ctx.fill();
-    U.rr(ctx, W * 0.225, H * 0.55, W * 0.06, H * 0.07, W * 0.012);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(W * 0.245, H * 0.545);
+    ctx.rotate(0.13);
+    ctx.fillStyle = '#e8b17a';
+    U.rr(ctx, -W * 0.035, -H * 0.035, W * 0.07, H * 0.07, W * 0.012);
     ctx.fill();
-    ctx.fillStyle = '#3d6678';
-    ctx.fillRect(W * 0.05, H * 0.655, W * 0.03, H * 0.05);
-    ctx.fillRect(W * 0.27, H * 0.655, W * 0.03, H * 0.05);
+    ctx.restore();
+    // হাতল
+    ctx.fillStyle = '#3f6b80';
+    U.rr(ctx, W * 0.025, H * 0.545, W * 0.055, H * 0.095, W * 0.018);
+    ctx.fill();
+    U.rr(ctx, W * 0.28, H * 0.545, W * 0.055, H * 0.095, W * 0.018);
+    ctx.fill();
+    // সিট কুশন
+    ctx.fillStyle = '#6fa2b8';
+    U.rr(ctx, W * 0.04, H * 0.6, W * 0.28, H * 0.05, W * 0.012);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+    ctx.lineWidth = Math.max(1, W * 0.002);
+    ctx.beginPath();
+    ctx.moveTo(W * 0.18, H * 0.605);
+    ctx.lineTo(W * 0.18, H * 0.645);
+    ctx.stroke();
+    // পা
+    ctx.fillStyle = '#3a2a1c';
+    ctx.fillRect(W * 0.06, H * 0.65, W * 0.02, H * 0.025);
+    ctx.fillRect(W * 0.28, H * 0.65, W * 0.02, H * 0.025);
 
     // টিভি — পর্দা কাঁপছে
     ctx.fillStyle = '#2a2d36';
@@ -193,12 +230,12 @@
 
     // মেঝে ও কার্পেট
     S.ground(ctx, W, H, H * 0.86, '#c29a6a', '#94703f', 'room.floor');
-    ctx.fillStyle = 'rgba(200,90,90,0.55)';
-    U.ellipse(ctx, W * 0.5, H * 0.93, W * 0.34, H * 0.045);
+    ctx.fillStyle = 'rgba(176,96,88,0.38)';
+    U.ellipse(ctx, W * 0.5, H * 0.878, W * 0.33, H * 0.03);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,220,180,0.6)';
+    ctx.strokeStyle = 'rgba(255,224,190,0.45)';
     ctx.lineWidth = Math.max(2, W * 0.004);
-    U.ellipse(ctx, W * 0.5, H * 0.93, W * 0.3, H * 0.034);
+    U.ellipse(ctx, W * 0.5, H * 0.878, W * 0.29, H * 0.022);
     ctx.stroke();
 
     // ধুলোর কণা
@@ -219,7 +256,7 @@
   S.register('mosque', function (ctx, W, H, t) {
     ctx.fillStyle = U.vgrad(ctx, 0, 0, H * 0.86, '#ffd9a0', '#ffeccf');
     ctx.fillRect(0, 0, W, H * 0.86);
-    S.sun(ctx, W, W * 0.18, H * 0.22, Math.min(W, H) * 0.05, t);
+    S.sun(ctx, W, W * 0.12, H * 0.12, Math.min(W, H) * 0.045, t);
     S.clouds(ctx, W, H, t * 0.6, H * 0.12, 3, 0.55, 'mosque');
 
     // মূল ভবন
@@ -227,6 +264,8 @@
     ctx.fillRect(W * 0.16, H * 0.42, W * 0.68, H * 0.44);
     ctx.fillStyle = '#e3dbc9';
     ctx.fillRect(W * 0.16, H * 0.8, W * 0.68, H * 0.06);
+    ctx.fillStyle = '#ddd3bd';
+    ctx.fillRect(W * 0.15, H * 0.415, W * 0.7, H * 0.014);
 
     // গম্বুজ
     ctx.fillStyle = '#eee6d4';
@@ -237,18 +276,22 @@
     ctx.strokeStyle = 'rgba(160,140,110,0.5)';
     ctx.lineWidth = Math.max(2, W * 0.004);
     ctx.stroke();
-    // গম্বুজের চূড়া — সোনালি চাঁদ ও তারা
-    ctx.fillStyle = '#d8b25e';
-    U.circle(ctx, W * 0.5, H * 0.225, W * 0.022);
+    // গম্বুজের চূড়া — সোনালি চাঁদ ও তারা (গম্বুজের ঠিক মাথায়)
+    var apexY = Math.max(H * 0.42 - W * 0.17, H * 0.12);
+    ctx.strokeStyle = '#d8b25e';
+    ctx.lineWidth = Math.max(2, W * 0.006);
+    ctx.beginPath();
+    ctx.moveTo(W * 0.5, apexY);
+    ctx.lineTo(W * 0.5, apexY - W * 0.03);
+    ctx.stroke();
+    ctx.fillStyle = '#e2b95f';
+    U.circle(ctx, W * 0.5, apexY - W * 0.05, W * 0.019);
     ctx.fill();
-    ctx.fillStyle = '#ffd98a';
-    U.circle(ctx, W * 0.5, H * 0.215, W * 0.017);
+    ctx.fillStyle = '#ffe1a0';
+    U.circle(ctx, W * 0.5 + W * 0.007, apexY - W * 0.053, W * 0.015);
     ctx.fill();
-    ctx.fillStyle = '#ffe9c0';
-    U.circle(ctx, W * 0.5 + W * 0.008, H * 0.213, W * 0.014);
-    ctx.fill();
-    ctx.fillStyle = '#d8b25e';
-    U.star(ctx, W * 0.5 + W * 0.03, H * 0.196, W * 0.009, 5, 0.45);
+    ctx.fillStyle = '#fff2d4';
+    U.star(ctx, W * 0.5 + W * 0.026, apexY - W * 0.072, W * 0.008, 5, 0.45);
     ctx.fill();
 
     // মিনার
@@ -263,6 +306,9 @@
       U.circle(ctx, mx, H * 0.225, W * 0.022);
       ctx.fill();
       // জানালা
+      ctx.fillStyle = '#e6d8b4';
+      U.rr(ctx, mx - W * 0.022, H * 0.605, W * 0.044, H * 0.12, W * 0.02);
+      ctx.fill();
       ctx.fillStyle = '#8fbccd';
       U.rr(ctx, mx - W * 0.014, H * 0.62, W * 0.028, H * 0.09, W * 0.014);
       ctx.fill();
@@ -286,9 +332,9 @@
     }
 
     // ঝুলন্ত লণ্ঠন — দোলে
-    var lx = W * 0.86;
+    var lx = W * 0.76;
     ctx.save();
-    ctx.translate(lx, H * 0.3);
+    ctx.translate(lx, H * 0.428);
     ctx.rotate(Math.sin(t * 1.2) * 0.12);
     ctx.strokeStyle = '#7a6a4a';
     ctx.lineWidth = Math.max(1.5, W * 0.002);
@@ -308,7 +354,7 @@
     S.bird(ctx, W * (0.42 + 0.03 * Math.sin(t * 0.5 + 1)), H * 0.13, Math.min(W, H) * 0.01, t + 0.7);
 
     // উঠান
-    S.ground(ctx, W, H, H * 0.86, '#ddd2bd', '#b3a78f', 'mosque.yard');
+    S.ground(ctx, W, H, H * 0.86, '#cfc0a2', '#a2916f', 'mosque.yard');
     ctx.strokeStyle = 'rgba(255,255,255,0.35)';
     ctx.lineWidth = Math.max(1.5, W * 0.003);
     for (var g = 1; g < 5; g++) {

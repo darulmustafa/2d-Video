@@ -144,45 +144,66 @@
     ctx.fillStyle = 'rgba(255,255,255,0.18)';
     for (var b = 0; b < 4; b++) ctx.fillRect(W * 0.12, H * (0.36 + b * 0.03), W * 0.76, H * 0.008);
 
-    // বেঞ্চ
+    // বেঞ্চ — চরিত্রদের পেছনে
     ctx.fillStyle = '#a2603a';
     U.rr(ctx, W * 0.14, H * 0.66, W * 0.72, H * 0.035, H * 0.01);
     ctx.fill();
     ctx.fillRect(W * 0.17, H * 0.695, W * 0.02, H * 0.16);
     ctx.fillRect(W * 0.81, H * 0.695, W * 0.02, H * 0.16);
 
+    // বাঁ দিকে চায়ের টেবিল (চরিত্রদের আড়ালে পড়ে না)
+    var tx = W * 0.02;
+    var tw = W * 0.2;
+    var ty = H * 0.655;
+    ctx.fillStyle = '#f0f4f8';
+    U.rr(ctx, tx, ty - H * 0.008, tw, H * 0.008, H * 0.003);
+    ctx.fill();
+    ctx.fillStyle = '#8a5a33';
+    ctx.fillRect(tx + tw * 0.06, ty, W * 0.016, H * 0.15);
+    ctx.fillRect(tx + tw * 0.8, ty, W * 0.016, H * 0.15);
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    ctx.fillRect(tx, ty - H * 0.01, tw, H * 0.004);
+
     // কেটলি + বাষ্প
-    var kx = W * 0.3;
-    var ky = H * 0.63;
+    var kx = tx + tw * 0.32;
+    var ky = ty - H * 0.002;
     ctx.fillStyle = '#b8c2cc';
-    U.rr(ctx, kx - W * 0.045, ky - H * 0.05, W * 0.09, H * 0.05, W * 0.012);
+    U.rr(ctx, kx - W * 0.042, ky - H * 0.048, W * 0.084, H * 0.048, W * 0.012);
     ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(kx + W * 0.045, ky - H * 0.042);
-    ctx.lineTo(kx + W * 0.075, ky - H * 0.06);
     ctx.strokeStyle = '#b8c2cc';
-    ctx.lineWidth = W * 0.008;
+    ctx.lineWidth = Math.max(2, W * 0.007);
+    ctx.beginPath();
+    ctx.moveTo(kx + W * 0.04, ky - H * 0.04);
+    ctx.quadraticCurveTo(kx + W * 0.075, ky - H * 0.05, kx + W * 0.07, ky - H * 0.058);
     ctx.stroke();
-    ctx.fillStyle = '#8b96a1';
-    U.circle(ctx, kx, ky - H * 0.055, W * 0.012);
-    ctx.fill();
-    for (var s = 0; s < 3; s++) {
-      var p = ((t * 0.32 + s / 3) % 1);
-      var sy = ky - H * 0.06 - p * H * 0.14;
-      var sxx = kx + Math.sin(t * 1.5 + s * 2) * W * 0.012 + p * W * 0.01;
-      ctx.fillStyle = 'rgba(255,255,255,' + (0.45 * (1 - p)) + ')';
-      U.circle(ctx, sxx, sy, W * (0.012 + p * 0.022));
+    ctx.strokeStyle = '#8b96a1';
+    ctx.lineWidth = Math.max(2, W * 0.006);
+    ctx.beginPath();
+    ctx.arc(kx, ky - H * 0.048, W * 0.028, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    for (var s2 = 0; s2 < 3; s2++) {
+      var p2 = ((t * 0.3 + s2 / 3) % 1);
+      var sy = ky - H * 0.05 - p2 * H * 0.11;
+      var sxx = kx + Math.sin(t * 1.5 + s2 * 2) * W * 0.01 + p2 * W * 0.008;
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.4 * (1 - p2)) + ')';
+      U.circle(ctx, sxx, sy, W * (0.009 + p2 * 0.018));
       ctx.fill();
     }
 
-    // কাপ
-    for (var c = 0; c < 3; c++) {
-      var cx = W * 0.52 + c * W * 0.09;
+    // কাপ + সসার
+    for (var c = 0; c < 2; c++) {
+      var cx = tx + tw * (0.66 + c * 0.16);
       ctx.fillStyle = '#f4f1e8';
-      U.rr(ctx, cx, ky - H * 0.026, W * 0.045, H * 0.026, W * 0.006);
+      U.rr(ctx, cx - W * 0.026, ky - H * 0.004, W * 0.052, H * 0.006, H * 0.002);
+      ctx.fill();
+      ctx.fillStyle = '#fbf9f2';
+      U.rr(ctx, cx - W * 0.02, ky - H * 0.028, W * 0.04, H * 0.026, W * 0.005);
       ctx.fill();
       ctx.fillStyle = '#c88a4a';
-      ctx.fillRect(cx + W * 0.004, ky - H * 0.021, W * 0.037, H * 0.008);
+      ctx.fillRect(cx - W * 0.017, ky - H * 0.024, W * 0.034, H * 0.007);
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.3 + 0.15 * Math.sin(t * 1.7 + c)) + ')';
+      U.circle(ctx, cx + Math.sin(t * 1.2 + c * 2) * W * 0.004, ky - H * 0.04, W * 0.012);
+      ctx.fill();
     }
 
     // ঝুলন্ত বাল্ব — দোলে
