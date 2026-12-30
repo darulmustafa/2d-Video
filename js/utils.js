@@ -341,6 +341,22 @@
     };
   };
 
+  /** ব্লব থেকে ডাউনলোড — একমাত্র DOM নির্ভর হেল্পার */
+  U.download = function (blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 4000);
+    return url;
+  };
+
   U.now = function () {
     return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
   };
