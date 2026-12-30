@@ -1,0 +1,21 @@
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.idea/
+.vscode/
+
+# Dependency / build output (the app needs none, but keep them out)
+node_modules/
+package-lock.json
+dist/
+out/
+build/
+coverage/
+
+# Local scratch
+*.log
+tmp/
+.arena/
