@@ -14,6 +14,7 @@
   var REC = (CS.recorder = {});
 
   var supportCache = null;
+  REC.busy = false; // রেকর্ডিং চলার সময় প্রিভিউ প্লেব্যাক বন্ধ রাখতে
 
   function isTypeSupported(mime) {
     if (typeof global.MediaRecorder === 'undefined') return false;
@@ -87,6 +88,7 @@
     if (!canvas) throw new Error('ক্যানভাস পাওয়া যায়নি।');
     if (!REC.isSupported()) throw new Error('এই ব্রাউজারে ভিডিও রেকর্ডিং সমর্থিত নয়। ব্যবহার করুন Chrome বা Edge।');
 
+    REC.busy = true;
     var fps = o.fps || CS.DEFAULT_FPS;
     var duration = Math.max(0.5, o.duration || 3);
     var format = REC.pickFormat();
@@ -112,6 +114,7 @@
     var progressCallback = o.onProgress || function () {};
 
     function cleanup() {
+      REC.busy = false;
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
@@ -191,6 +194,7 @@
       };
       recorder.onstop = function () {
         cleanup();
+        REC.busy = false;
         if (canceled) {
           doneCallback({ canceled: true });
           return;
