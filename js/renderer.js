@@ -113,8 +113,8 @@
       var ch = state.chars[name] || (CS.characters.get ? CS.characters.get(name) : null);
       if (!ch) continue;
       var isSpeaking = speaker === name && !!hit;
-      var h = base * (block.cast.length > 1 ? 0.6 : 0.66) * (isSpeaking ? 1 : 0.94);
-      var x = block.cast.length > 1 ? W * (i === 0 ? 0.34 : 0.66) : W * 0.5;
+      var h = base * (block.cast.length > 1 ? 0.56 : 0.62) * (isSpeaking ? 1 : 0.94);
+      var x = block.cast.length > 1 ? W * (i === 0 ? 0.32 : 0.68) : W * 0.5;
 
       var open = 0;
       if (isSpeaking) {
@@ -215,7 +215,7 @@
     if (line.speaker) {
       var nameSize = fontSize * 0.52;
       U.setFont(ctx, nameSize, '700');
-      var nameY = startY - lineHeight * 0.85 - H * 0.008;
+      var nameY = startY - lineHeight * 0.95 - H * 0.006;
       ctx.fillStyle = P.green;
       ctx.strokeStyle = 'rgba(0,0,0,0.85)';
       ctx.lineWidth = Math.max(3, nameSize * 0.22);
