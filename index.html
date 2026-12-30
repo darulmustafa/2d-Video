@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0e1018" />
+  <meta name="description" content="বাংলা কার্টুন ভিডিও স্টুডিও — স্ক্রিপ্ট লিখে ২ডি কার্টুন ভিডিও বানান, MP4 ডাউনলোড করুন। সম্পূর্ণ ফ্রি, ইন্টারনেট ছাড়াও চলে।" />
+  <title>কার্টুন স্টুডিও — বাংলা কার্টুন ভিডিও বানান</title>
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff8a3d'/%3E%3Ccircle cx='24' cy='26' r='6' fill='%23fff'/%3E%3Ccircle cx='42' cy='26' r='6' fill='%23fff'/%3E%3Cpath d='M20 42c6 6 18 6 24 0' stroke='%23fff' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="16" fill="#ff8a3d" />
+        <circle cx="24" cy="26" r="6" fill="#fff" />
+        <circle cx="42" cy="26" r="6" fill="#fff" />
+        <path d="M20 42c6 6 18 6 24 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" />
+      </svg>
+      <div class="brand-text">
+        <h1>কার্টুন স্টুডিও</h1>
+        <p>স্ক্রিপ্ট লিখুন → কার্টুন ভিডিও ডাউনলোড করুন</p>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span class="badge" id="formatBadge" title="রেকর্ডিং ফরম্যাট">—</span>
+      <span class="badge badge-muted" id="statusBadge" role="status" aria-live="polite">প্রস্তুত</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ============================ বাঁ পাশের প্যানেল ============================ -->
+    <div class="panel-column" id="editorColumn">
+
+      <!-- ১. স্ক্রিপ্ট -->
+      <section class="card" aria-labelledby="scriptTitle">
+        <div class="card-head">
+          <h2 id="scriptTitle"><span class="step">১</span> স্ক্রিপ্ট</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="exampleBtn" title="ডিফল্ট উদাহরণ ফিরিয়ে আনুন">উদাহরণ</button>
+        </div>
+        <label class="visually-hidden" for="scriptInput">স্ক্রিপ্ট</label>
+        <textarea id="scriptInput" spellcheck="false" rows="12"
+          placeholder="[দৃশ্য: নদীর ঘাট]&#10;রাফি: চলো আজ নদীঘাটে বেড়াতে যাই!&#10;মিতু: না, আগে চায়ের দোকানে যাই।"></textarea>
+        <details class="hint">
+          <summary>স্ক্রিপ্টের নিয়ম (ফরম্যাট)</summary>
+          <ul>
+            <li><code>রাফি: চলো যাই!</code> — নাম: সংলাপ। নাম থেকেই চরিত্র তৈরি হয়।</li>
+            <li><code>[দৃশ্য: নদীর ঘাট]</code> — দৃশ্য বদলায়।</li>
+            <li><code>[আবহাওয়া: বৃষ্টি]</code> — পরিষ্কার / বৃষ্টি / কুয়াশা / জোনাকি / রোদ।</li>
+            <li><code>[ক্যামেরা: জুম]</code> — স্থির / জুম / প্যান / শেক।</li>
+            <li>নাম ছাড়া লাইন = ন্যারেশন (শুধু দৃশ্য + সাবটাইটেল)।</li>
+            <li>একই লাইনে একাধিক ট্যাগ চলবে: <code>[দৃশ্য: শহরের রাস্তা] [আবহাওয়া: রোদ]</code></li>
+          </ul>
+        </details>
+        <p class="mini-hint">পরামর্শ: প্রতি লাইনে ছোট সংলাপ দিলে সাবটাইটেল সুন্দর দেখায়।</p>
+      </section>
+
+      <!-- ২. ভিডিও সেটিংস -->
+      <section class="card" aria-labelledby="settingsTitle">
+        <div class="card-head">
+          <h2 id="settingsTitle"><span class="step">২</span> ভিডিও সেটিংস</h2>
+        </div>
+        <div class="field-grid">
+          <label class="field">
+            <span>আকার</span>
+            <select id="sizeSelect"></select>
+          </label>
+          <label class="field">
+            <span>ফ্রেম রেট (FPS)</span>
+            <select id="fpsSelect"></select>
+          </label>
+        </div>
+        <p class="mini-hint" id="sizeHint"></p>
+        <button type="button" class="btn btn-primary btn-block" id="buildBtn">🎬 ভিডিও তৈরি করুন</button>
+      </section>
+
+      <!-- ৩. চরিত্র -->
+      <section class="card" aria-labelledby="charTitle">
+        <div class="card-head">
+          <h2 id="charTitle"><span class="step">৩</span> চরিত্র</h2>
+          <span class="pill" id="charCount">০ জন</span>
+        </div>
+        <p class="mini-hint">নাম স্ক্রিপ্ট থেকে আসে। ধরন ও রং বদলে চেহারা বদলান — সাথেই প্রিভিউ আপডেট হবে।</p>
+        <div id="charList" class="char-list"></div>
+        <p class="empty-note" id="charEmpty">স্ক্রিপ্টে <code>নাম: সংলাপ</code> লিখলে এখানে চরিত্রের কার্ড আসবে।</p>
+      </section>
+
+      <!-- ৪. ভয়েস -->
+      <section class="card" aria-labelledby="voiceTitle">
+        <div class="card-head">
+          <h2 id="voiceTitle"><span class="step">৪</span> ভয়েস</h2>
+          <span class="pill" id="voiceState">ভয়েস নেই</span>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="micBtn">🎙️ রেকর্ড শুরু</button>
+          <button type="button" class="btn btn-danger" id="micStopBtn" disabled>⏹️ রেকর্ড থামান</button>
+        </div>
+        <label class="btn btn-block file-btn" for="audioFile">📁 অডিও ফাইল আপলোড (mp3 / wav / webm)</label>
+        <input type="file" id="audioFile" accept="audio/*" hidden />
+        <div class="btn-row">
+          <button type="button" class="btn btn-ghost" id="ttsBtn">🔊 TTS টেস্ট (প্রিভিউ)</button>
+          <button type="button" class="btn btn-ghost" id="voiceClearBtn">🗑️ ভয়েস মুছুন</button>
+        </div>
+        <p class="warn-note">
+          ⚠️ <strong>TTS শুধু প্রিভিউ</strong> — এক্সপোর্ট করা ভিডিওতে এই ভয়েস আসবে না।
+          ভিডিওতে ভয়েস চাইলে উপরের রেকর্ড বা আপলোড ব্যবহার করুন।
+        </p>
+        <p class="mini-hint" id="voiceInfo">ভয়েস দিলে ঠোঁট অডিওর সাথে নড়বে। ভয়েস ভিডিওর চেয়ে ছোট হলে শেষে নীরব থাকবে, বড় হলে কেটে যাবে।</p>
+      </section>
+
+      <!-- ৫. প্রজেক্ট -->
+      <section class="card" aria-labelledby="projectTitle">
+        <div class="card-head">
+          <h2 id="projectTitle"><span class="step">৫</span> প্রজেক্ট</h2>
+          <span class="pill" id="saveState">অটো-সেভ চালু</span>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="saveJsonBtn">💾 সেভ (JSON)</button>
+          <label class="btn file-btn" for="loadJsonInput">📂 লোড</label>
+          <input type="file" id="loadJsonInput" accept="application/json,.json" hidden />
+        </div>
+        <button type="button" class="btn btn-ghost btn-block" id="resetBtn">♻️ সব রিসেট করুন</button>
+        <p class="mini-hint">স্ক্রিপ্ট ও সেটিংস এই ব্রাউজারেই (localStorage) জমা থাকে — কোনো সার্ভারে যায় না।</p>
+      </section>
+    </div>
+
+    <!-- ============================ ডান পাশের প্রিভিউ ============================ -->
+    <div class="stage-column">
+      <section class="card stage-card" aria-labelledby="previewTitle">
+        <div class="card-head">
+          <h2 id="previewTitle" class="visually-hidden">লাইভ প্রিভিউ</h2>
+          <div class="scene-tags" id="sceneTags"></div>
+          <span class="pill" id="timelineInfo">—</span>
+        </div>
+
+        <div class="stage-wrap">
+          <canvas id="stage" width="1080" height="1920" aria-label="লাইভ প্রিভিউ"></canvas>
+          <div class="stage-overlay" id="stageOverlay" hidden></div>
+        </div>
+
+        <div class="transport">
+          <button type="button" class="btn btn-icon" id="playBtn" title="চালান / থামান (Space)" aria-label="চালান">▶️</button>
+          <button type="button" class="btn btn-icon" id="restartBtn" title="শুরু থেকে (R)" aria-label="শুরু থেকে">⏮️</button>
+          <span class="time-label"><span id="timeLabel">০:০০</span> / <span id="durationLabel">০:০০</span></span>
+          <input type="range" id="scrub" min="0" max="100" step="0.01" value="0" aria-label="টাইমলাইনে যান" />
+        </div>
+
+        <div class="record-bar">
+          <button type="button" class="btn btn-record" id="recordBtn">⏺️ রেকর্ড করুন</button>
+          <button type="button" class="btn btn-danger" id="recordStopBtn" hidden>⏹️ থামান</button>
+          <a class="btn btn-success" id="downloadLink" hidden download="cartoon-video.mp4">⬇️ ডাউনলোড</a>
+          <span class="record-status" id="recordStatus"></span>
+        </div>
+        <p class="warn-note">⏱️ রেকর্ডিং রিয়েল-টাইম — ভিডিও যত লম্বা, তত সময় লাগবে। রেকর্ডিং চলাকালে ট্যাব খোলা রাখুন।</p>
+        <div class="progress" id="recordProgressWrap" hidden>
+          <div class="progress-bar" id="recordProgress"></div>
+        </div>
+
+        <h3 class="timeline-title">টাইমলাইন <span class="mini-hint">(লাইনে ক্লিক করে ওই অংশে যান)</span></h3>
+        <div class="timeline-list" id="timelineList" role="list"></div>
+      </section>
+
+      <div class="footer-note">
+        <p>🔒 সব কাজ আপনার ব্রাউজারেই হয় — কোনো সার্ভার, লগইন বা API key নেই। ইন্টারনেট ছাড়াও চলে।</p>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="alert" aria-live="assertive" hidden></div>
+
+  <script src="./js/config.js"></script>
+  <script src="./js/utils.js"></script>
+  <script src="./js/characters.js"></script>
+  <script src="./js/scenes.js"></script>
+  <script src="./js/scenes-extra.js"></script>
+  <script src="./js/parser.js"></script>
+  <script src="./js/renderer.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/recorder.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
