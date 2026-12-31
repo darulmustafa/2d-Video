@@ -101,8 +101,16 @@
     REC.busy = true;
     var fps = o.fps || CS.DEFAULT_FPS;
     var duration = Math.max(0.5, o.duration || 3);
+    var totalFrames = Math.max(1, Math.round(duration * fps));
     var format = REC.pickFormat();
-    var stream = canvas.captureStream(fps);
+    // ম্যানুয়াল ফ্রেম ক্যাপচার সম্ভব হলে ঠিক fps-এ ছবি ধরা যায় (ড্রপ কমে)
+    var stream = canvas.captureStream(0);
+    var videoTrack = typeof stream.getVideoTracks === 'function' ? stream.getVideoTracks()[0] || null : null;
+    var manual = !!(videoTrack && typeof videoTrack.requestFrame === 'function');
+    if (!manual) {
+      stream = canvas.captureStream(fps);
+      videoTrack = null;
+    }
     var audioTrack = null;
 
     if (CS.audio && CS.audio.hasAudio && CS.audio.hasAudio()) {
@@ -116,6 +124,7 @@
     var recorder = null;
     var chunks = [];
     var startTime = 0;
+    var frameIndex = 0;
     var stopped = false;
     var canceled = false;
     var rafId = 0;
@@ -153,14 +162,18 @@
     function loop() {
       if (stopped) return;
       var elapsed = (U.now() - startTime) / 1000;
+      // নির্দিষ্ট টাইমস্ট্যাম্পে ফ্রেম: t = index / fps (ওয়াল-ক্লকের ওপর ভরসা নয়)
+      var target = Math.min(Math.floor(elapsed * fps), totalFrames - 1);
+      while (frameIndex <= target && !stopped) {
+        CS.renderer.renderFrame(Math.min(frameIndex / fps, duration - 0.001));
+        if (manual && videoTrack) videoTrack.requestFrame();
+        frameIndex++;
+      }
+      progressCallback(Math.min(elapsed, duration), duration);
       if (elapsed >= duration) {
-        CS.renderer.renderFrame(duration - 0.001);
-        progressCallback(duration, duration);
         finish();
         return;
       }
-      CS.renderer.renderFrame(elapsed);
-      progressCallback(elapsed, duration);
       rafId = requestAnimationFrame(loop);
     }
 
@@ -212,18 +225,27 @@
         var type = format.mime || 'video/webm';
         var blob = new Blob(chunks, { type: type });
         var url = URL.createObjectURL(blob);
+        var missing = Math.max(0, totalFrames - frameIndex);
+        var kept = totalFrames ? 1 - missing / totalFrames : 1;
         doneCallback({
           blob: blob,
           url: url,
           size: blob.size,
           ext: format.ext,
           label: format.label,
+          fps: fps,
+          frames: frameIndex,
+          expectedFrames: totalFrames,
+          frameRatio: kept,
+          manualFrames: manual,
           canceled: false
         });
       };
 
-      // ০ থেকে রেকর্ডিং শুরু
+      // ০ থেকে রেকর্ডিং শুরু — প্রথম ফ্রেম হুবহু t=০
       CS.renderer.renderFrame(0);
+      if (manual && videoTrack) videoTrack.requestFrame();
+      frameIndex = 1;
       recorder.start(200);
       startTime = U.now();
 

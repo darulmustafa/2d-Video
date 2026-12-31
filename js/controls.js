@@ -113,9 +113,16 @@
     var ext = result.ext || 'webm';
     el.downloadLink.href = result.url;
     el.downloadLink.download = 'cartoon-video.' + ext;
-    el.downloadLink.textContent = '⬇️ ডাউনলোড (' + ext.toUpperCase() + ' · ' + U.bytesBn(result.size) + ')';
+    el.downloadLink.textContent =
+      '⬇️ ডাউনলোড (' + ext.toUpperCase() + (result.fps ? ' · ' + U.bn(result.fps) + ' fps' : '') + ' · ' + U.bytesBn(result.size) + ')';
     el.downloadLink.hidden = false;
     el.recordStatus.textContent = 'তৈরি হয়েছে · ' + U.bytesBn(result.size);
+    // ফ্রেম ড্রপ রিপোর্ট — লক্ষ্যের ৯৫%-এর নিচে নামলে সৎ বার্তা
+    if (typeof result.frameRatio === 'number' && result.frameRatio < 0.95) {
+      var pctDrop = Math.round(result.frameRatio * 100);
+      toast('সতর্কতা: ফ্রেমের ' + U.bn(pctDrop) + '% ধরা পড়েছে (লক্ষ্য ৯৫%)। ধীর ডিভাইসে ট্যাব খোলা রাখুন বা fps কমিয়ে দেখুন।', 'err');
+      el.recordStatus.textContent += ' · ফ্রেম ' + U.bn(pctDrop) + '%';
+    }
     setStatus('ভিডিও তৈরি হয়েছে ✓');
     toast('ভিডিও তৈরি! ডাউনলোড লিংকে চাপুন (' + U.bytesBn(result.size) + ')', 'ok');
     CS.player.renderAt(CS.player.getTime());
