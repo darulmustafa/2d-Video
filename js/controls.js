@@ -14,11 +14,6 @@
   var el = {};
   var recording = null;
   var micRecording = false;
-  var micTimer = 0;
-  var micStartedAt = 0;
-  var micRaf = 0;
-  var micAnalyser = null;
-  var micData = null;
 
   var VOLUME_KEY = 'cartoon-studio-volume-v1';
 
@@ -33,10 +28,15 @@
   C.init = function (options) {
     ctx = options || {};
     el = ctx.el || {};
+    C.el = el;
+    C.ctx = ctx;
+    C.toast = function (msg, kind) {
+      toast(msg, kind);
+    };
   };
 
   C.bind = function () {
-    bindMusic();
+    if (C.bindMusic) C.bindMusic();
     bindVoice();
     bindRecording();
     updateVoiceUI();
@@ -257,72 +257,6 @@
     });
   }
 
-  /* ------------------------------------------------- মাইক রেকর্ডিং ইন্ডিকেটর --- */
-
-  function stopMicMeter() {
-    if (micTimer) {
-      clearInterval(micTimer);
-      micTimer = 0;
-    }
-    if (micRaf) {
-      cancelAnimationFrame(micRaf);
-      micRaf = 0;
-    }
-    micAnalyser = null;
-    if (el.micMeter) el.micMeter.hidden = true;
-  }
-
-  function drawMicWave() {
-    var canvas = el.micWave;
-    if (!canvas || !micAnalyser || !micData) return;
-    var ctx2 = canvas.getContext('2d');
-    var W = canvas.width;
-    var H = canvas.height;
-    micAnalyser.getByteTimeDomainData(micData);
-    ctx2.clearRect(0, 0, W, H);
-    ctx2.strokeStyle = '#4ade80';
-    ctx2.lineWidth = 2;
-    ctx2.beginPath();
-    for (var i = 0; i < micData.length; i++) {
-      var x = (i / (micData.length - 1)) * W;
-      var y = (micData[i] / 255) * H;
-      if (i === 0) ctx2.moveTo(x, y);
-      else ctx2.lineTo(x, y);
-    }
-    ctx2.stroke();
-  }
-
-  function startMicMeter() {
-    if (!el.micMeter) return;
-    el.micMeter.hidden = false;
-    micStartedAt = U.now();
-    if (el.micTime) el.micTime.textContent = '০:০০';
-    if (el.micWave) {
-      el.micWave.width = Math.max(80, el.micWave.clientWidth || 160);
-    }
-    micTimer = setInterval(function () {
-      if (el.micTime) el.micTime.textContent = U.clock((U.now() - micStartedAt) / 1000);
-    }, 200);
-
-    var stream = CS.audio.getMicStream && CS.audio.getMicStream();
-    var actx = CS.audio.ensureContext();
-    if (stream && actx && actx.createAnalyser) {
-      try {
-        micAnalyser = actx.createAnalyser();
-        micAnalyser.fftSize = 512;
-        micData = new Uint8Array(micAnalyser.fftSize);
-        actx.createMediaStreamSource(stream).connect(micAnalyser);
-      } catch (e) {
-        micAnalyser = null;
-      }
-    }
-    (function loop() {
-      if (!micRecording) return;
-      drawMicWave();
-      micRaf = requestAnimationFrame(loop);
-    })();
-  }
-
   function bindVoice() {
     function startMic() {
       if (micRecording) return;
@@ -335,7 +269,7 @@
           el.voiceState.textContent = 'রেকর্ডিং চলছে…';
           el.voiceState.classList.add('rec');
           setStatus('ভয়েস রেকর্ডিং চলছে');
-          startMicMeter();
+          if (C.startMicMeter) C.startMicMeter();
           toast('রেকর্ডিং চলছে — বলা শেষ হলে "থামান" চাপুন।');
         },
         function (err) {
@@ -361,7 +295,7 @@
           micRecording = false;
           el.micBtn.disabled = false;
           el.voiceState.classList.remove('rec');
-          stopMicMeter();
+          if (C.stopMicMeter) C.stopMicMeter();
           return CS.audio.loadBlob(blob, 'মাইক রেকর্ডিং');
         })
         .then(function (info) {
@@ -373,7 +307,7 @@
           micRecording = false;
           el.micBtn.disabled = false;
           el.voiceState.classList.remove('rec');
-          stopMicMeter();
+          if (C.stopMicMeter) C.stopMicMeter();
           toast(err.message || 'ভয়েস সেভ করা যায়নি।', 'err');
         });
     });
@@ -401,77 +335,7 @@
     });
   }
 
-  /* ------------------------------------------------------------- মিউজিক --- */
-
-  var MUSIC_KEY = 'cartoon-studio-music-vol-v1';
-
-  function musicStoredVolume() {
-    try {
-      var raw = global.localStorage && global.localStorage.getItem(MUSIC_KEY);
-      var n = raw == null ? 30 : Number(raw);
-      return isFinite(n) ? Math.max(0, Math.min(100, n)) : 30;
-    } catch (e) {
-      return 30;
-    }
-  }
-
-  function applyMusicVolume(pct, save) {
-    CS.audio.setMusicVolume(pct / 100);
-    if (el.musicVolVal) el.musicVolVal.textContent = U.bn(Math.round(pct)) + '%';
-    if (el.musicVolume) {
-      el.musicVolume.value = String(pct);
-      el.musicVolume.style.setProperty('--fill', pct.toFixed(1) + '%');
-    }
-    if (save) {
-      try {
-        if (global.localStorage) global.localStorage.setItem(MUSIC_KEY, String(pct));
-      } catch (e) {
-        /* চুপচাপ */
-      }
-    }
-  }
-
-  function updateMusicUI() {
-    var has = CS.audio.hasMusic();
-    if (el.musicInfo) {
-      el.musicInfo.textContent = has
-        ? 'মিউজিক: ' + CS.audio.getMusicName() + ' — লুপে চলবে, ভয়েসের সময় ২৫%-এ নেমে আসবে।'
-        : 'মিউজিক লুপে চলবে; ভয়েস চলার সময় নিজে থেকেই ২৫%-এ নেমে আসবে (ডাকিং)।';
-    }
-    if (el.musicClearBtn) el.musicClearBtn.disabled = !has;
-  }
-
-  function bindMusic() {
-    if (!el.musicFile) return;
-    applyMusicVolume(musicStoredVolume(), false);
-    el.musicVolume.addEventListener('input', function () {
-      applyMusicVolume(Number(el.musicVolume.value), true);
-    });
-    el.musicFile.addEventListener('change', function () {
-      var file = el.musicFile.files && el.musicFile.files[0];
-      if (!file) return;
-      CS.audio.unlock();
-      CS.audio.loadMusic(file).then(
-        function () {
-          updateMusicUI();
-          toast('মিউজিক লোড হয়েছে — এক্সপোর্টে ভয়েসের সাথে মিশে যাবে।', 'ok');
-        },
-        function (err) {
-          toast(err.message || 'মিউজিক লোড করা যায়নি।', 'err');
-        }
-      );
-      el.musicFile.value = '';
-    });
-    el.musicClearBtn.addEventListener('click', function () {
-      CS.audio.removeMusic();
-      updateMusicUI();
-      toast('মিউজিক মুছে ফেলা হয়েছে।');
-    });
-    updateMusicUI();
-  }
-
   C.updateVoiceUI = updateVoiceUI;
-  C.updateMusicUI = updateMusicUI;
   C.updateFormatBadge = updateFormatBadge;
   C.updateDurationNote = updateDurationNote;
   C.applyVolume = applyVolume;

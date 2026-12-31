@@ -253,26 +253,6 @@
       applyProject(ST.sanitize(CS.DEFAULT_PROJECT));
       toast('সব রিসেট হয়েছে।');
     });
-
-    document.addEventListener('keydown', function (ev) {
-      var tag = (ev.target && ev.target.tagName) || '';
-      if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-      if (ev.code === 'Space') {
-        ev.preventDefault();
-        CS.player.toggle();
-      } else if (ev.key === 'r' || ev.key === 'R') {
-        ev.preventDefault();
-        CS.player.restart();
-      }
-    });
-
-    document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) CS.player.resyncClock();
-    });
-
-    global.addEventListener('beforeunload', function () {
-      ST.save(state.project);
-    });
   }
 
   /* --------------------------------------------------------------- প্রয়োগ --- */
@@ -372,6 +352,11 @@
     applySize();
     bindEvents();
     buildTimeline();
+    CS.shortcuts.bind({
+      onBeforeUnload: function () {
+        ST.save(state.project);
+      }
+    });
 
     CS.controls.init({
       el: el,
