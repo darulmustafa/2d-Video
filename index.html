@@ -78,6 +78,10 @@
             <span>ফ্রেম রেট (FPS)</span>
             <select id="fpsSelect"></select>
           </label>
+          <label class="field">
+            <span>দৃশ্য বদল</span>
+            <select id="transitionSelect"></select>
+          </label>
         </div>
         <p class="mini-hint" id="sizeHint"></p>
         <button type="button" class="btn btn-primary btn-block" id="buildBtn">🎬 ভিডিও তৈরি করুন</button>
@@ -219,7 +223,7 @@
         <div class="record-bar">
           <button type="button" class="btn btn-record" id="recordBtn">⏺️ রেকর্ড করুন</button>
           <button type="button" class="btn btn-danger" id="recordStopBtn" hidden>⏹️ থামান</button>
-          <a class="btn btn-success" id="downloadLink" hidden download="cartoon-video.mp4">⬇️ ডাউনলোড</a>
+          <a class="btn btn-success" id="downloadLink" hidden download="cartoon-studio.mp4">⬇️ ডাউনলোড</a>
           <span class="record-status" id="recordStatus"></span>
           <label class="check-line" id="wcLine" hidden>
             <input type="checkbox" id="wcToggle" />
@@ -229,6 +233,16 @@
         <p class="warn-note">⏱️ রেকর্ডিং রিয়েল-টাইম — ভিডিও যত লম্বা, তত সময় লাগবে। রেকর্ডিং চলাকালে ট্যাব খোলা রাখুন।</p>
         <div class="progress" id="recordProgressWrap" hidden>
           <div class="progress-bar" id="recordProgress"></div>
+        </div>
+        <div class="export-info" id="exportInfo" hidden aria-live="polite">
+          <p class="export-title">✅ ভিডিও তৈরি হয়েছে</p>
+          <dl class="export-grid">
+            <div><dt>ফাইল</dt><dd id="exName">—</dd></div>
+            <div><dt>ধরন</dt><dd id="exType">—</dd></div>
+            <div><dt>দৈর্ঘ্য</dt><dd id="exLength">—</dd></div>
+            <div><dt>আকার</dt><dd id="exSize">—</dd></div>
+          </dl>
+          <p class="mini-hint" id="exNote"></p>
         </div>
 
         <h3 class="timeline-title">টাইমলাইন <span class="mini-hint">(লাইনে ক্লিক করে ওই অংশে যান)</span></h3>

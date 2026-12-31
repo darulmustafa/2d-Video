@@ -25,6 +25,7 @@
   };
 
   var TRANS = CS.TIMING.transition;
+  var transition = CS.DEFAULT_TRANSITION || 'fade';
 
   /* --------------------------------------------------------------- সেটআপ --- */
 
@@ -56,6 +57,15 @@
   R.setTimeline = function (timeline, charMap) {
     state.timeline = timeline || null;
     state.chars = charMap || {};
+  };
+
+  /** দৃশ্য বদলের ধরন: fade | slide | wipe | cut */
+  R.setTransition = function (mode) {
+    transition = mode || 'fade';
+  };
+
+  R.getTransition = function () {
+    return transition;
   };
 
   R.getTimeline = function () {
@@ -306,10 +316,33 @@
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, W, H);
 
-    if (at.local < TRANS && at.index > 0) {
+    if (at.local < TRANS && at.index > 0 && transition !== 'cut') {
       var prev = tl.blocks[at.index - 1];
-      R.drawBlock(prev, prev.start + prev.dur, 1);
-      R.drawBlock(at.block, time, at.local / TRANS);
+      var p = U.clamp(at.local / TRANS, 0, 1);
+      var ease = p * p * (3 - 2 * p);
+      if (transition === 'slide') {
+        // পুরোনো দৃশ্য বাঁ দিকে সরে যায়, নতুনটা ডান থেকে ঢোকে
+        ctx.save();
+        ctx.translate(-W * ease, 0);
+        R.drawBlock(prev, prev.start + prev.dur, 1);
+        ctx.restore();
+        ctx.save();
+        ctx.translate(W * (1 - ease), 0);
+        R.drawBlock(at.block, time, 1);
+        ctx.restore();
+      } else if (transition === 'wipe') {
+        // নতুন দৃশ্য বাঁ দিক থেকে পর্দা সরানোর মতো ঢেকে দেয়
+        R.drawBlock(prev, prev.start + prev.dur, 1);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, W * ease, H);
+        ctx.clip();
+        R.drawBlock(at.block, time, 1);
+        ctx.restore();
+      } else {
+        R.drawBlock(prev, prev.start + prev.dur, 1);
+        R.drawBlock(at.block, time, ease);
+      }
     } else {
       R.drawBlock(at.block, time, 1);
     }

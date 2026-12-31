@@ -214,6 +214,7 @@
         frames: total,
         expectedFrames: total,
         frameRatio: 1,
+        duration: duration,
         audio: withAudio,
         canceled: false
       });

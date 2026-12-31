@@ -104,6 +104,29 @@
     }
   }
 
+  /** এক্সপোর্ট শেষে কী তৈরি হলো — ছোট তথ্য-কার্ড */
+  function showExportInfo(result, ext) {
+    if (!el.exportInfo) return;
+    var name = el.downloadLink.download || '';
+    el.exName.textContent = name;
+    el.exType.textContent =
+      (result.label || ext.toUpperCase()) + (result.fps ? ' · ' + U.bn(result.fps) + ' fps' : '');
+    var dur = typeof result.duration === 'number' ? result.duration : CS.player.getDuration();
+    el.exLength.textContent = U.clock(dur);
+    el.exSize.textContent = U.bytesBn(result.size);
+    var hasVoice = CS.audio && CS.audio.hasAudio && CS.audio.hasAudio();
+    var hasMusic = CS.audio && CS.audio.hasMusic && CS.audio.hasMusic();
+    var note;
+    if (hasVoice || hasMusic) {
+      note = 'এই ফাইলে ' + (hasVoice ? 'আপনার রেকর্ড করা ভয়েস' : '') + (hasVoice && hasMusic ? ' ও ' : '') + (hasMusic ? 'মিউজিক' : '') + ' আছে।';
+    } else {
+      note = 'ফাইলে কোনো অডিও নেই।';
+    }
+    note += ' ব্রাউজারের TTS প্রিভিউ ফাইলে যায় না — শুধু রেকর্ড করা ভয়েস/আপলোড করা ভয়েস যায়।';
+    el.exNote.textContent = note;
+    el.exportInfo.hidden = false;
+  }
+
   function finishRecording(result) {
     resetRecordUI();
     if (!result || result.canceled) {
@@ -114,7 +137,7 @@
     }
     var ext = result.ext || 'webm';
     el.downloadLink.href = result.url;
-    el.downloadLink.download = 'cartoon-video.' + ext;
+    el.downloadLink.download = CS.recorder && CS.recorder.fileName ? CS.recorder.fileName(ext) : 'cartoon-studio-' + U.stamp() + '.' + ext;
     el.downloadLink.textContent =
       '⬇️ ডাউনলোড (' + ext.toUpperCase() + (result.fps ? ' · ' + U.bn(result.fps) + ' fps' : '') + ' · ' + U.bytesBn(result.size) + ')';
     el.downloadLink.hidden = false;
@@ -125,6 +148,7 @@
       toast('সতর্কতা: ফ্রেমের ' + U.bn(pctDrop) + '% ধরা পড়েছে (লক্ষ্য ৯৫%)। ধীর ডিভাইসে ট্যাব খোলা রাখুন বা fps কমিয়ে দেখুন।', 'err');
       el.recordStatus.textContent += ' · ফ্রেম ' + U.bn(pctDrop) + '%';
     }
+    showExportInfo(result, ext);
     setStatus('ভিডিও তৈরি হয়েছে ✓');
     toast('ভিডিও তৈরি! ডাউনলোড লিংকে চাপুন (' + U.bytesBn(result.size) + ')', 'ok');
     CS.player.renderAt(CS.player.getTime());
@@ -132,6 +156,7 @@
 
   function resetRecordUI() {
     recording = null;
+    if (el.exportInfo) el.exportInfo.hidden = true;
     el.recordBtn.disabled = false;
     el.recordStopBtn.hidden = true;
     el.recordProgressWrap.hidden = true;

@@ -277,6 +277,8 @@
           expectedFrames: totalFrames,
           frameRatio: kept,
           manualFrames: manual,
+          duration: duration,
+          audio: !!(CS.audio && CS.audio.hasAudio && CS.audio.hasAudio()) || !!(CS.audio && CS.audio.hasMusic && CS.audio.hasMusic()),
           canceled: false
         });
       };
@@ -323,9 +325,16 @@
     };
   };
 
-  /** ডাউনলোড — cartoon-video.mp4 / .webm */
+  /** ফাইলের নাম: cartoon-studio-2026-12-31-1530.mp4 */
+  REC.fileName = function (ext) {
+    return 'cartoon-studio-' + U.stamp() + '.' + (ext || 'webm');
+  };
+
+  /** ডাউনলোড — সময়ের ছাপ দেওয়া নামে */
   REC.download = function (result) {
     if (!result || !result.blob) return;
-    U.download(result.blob, 'cartoon-video.' + (result.ext || 'webm'));
+    var name = REC.fileName(result.ext);
+    U.download(result.blob, name);
+    return name;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -69,6 +69,13 @@
       opt.textContent = s.label;
       el.sizeSelect.appendChild(opt);
     });
+    el.transitionSelect.innerHTML = '';
+    CS.TRANSITIONS.forEach(function (tr) {
+      var tOpt = document.createElement('option');
+      tOpt.value = tr.key;
+      tOpt.textContent = tr.label;
+      el.transitionSelect.appendChild(tOpt);
+    });
     el.fpsSelect.innerHTML = '';
     CS.FPS_OPTIONS.forEach(function (f) {
       var opt = document.createElement('option');
@@ -214,6 +221,16 @@
       toast('আকার: ' + sizeOf(state.project.size).label);
     });
 
+    el.transitionSelect.addEventListener('change', function () {
+      CS.renderer.setTransition(el.transitionSelect.value);
+      try {
+        global.localStorage.setItem('cartoon-studio-transition-v1', el.transitionSelect.value);
+      } catch (e) {
+        /* চুপচাপ */
+      }
+      CS.player.renderAt(CS.player.getTime());
+    });
+
     el.fpsSelect.addEventListener('change', function () {
       state.project.fps = Number(el.fpsSelect.value);
       scheduleSave();
@@ -255,6 +272,23 @@
     });
   }
 
+  /** দৃশ্য বদলের পছন্দ (localStorage) প্রয়োগ */
+  function applyTransition() {
+    var saved = null;
+    try {
+      saved = global.localStorage && global.localStorage.getItem('cartoon-studio-transition-v1');
+    } catch (e) {
+      saved = null;
+    }
+    var valid = false;
+    CS.TRANSITIONS.forEach(function (tr) {
+      if (tr.key === saved) valid = true;
+    });
+    var mode = valid ? saved : CS.DEFAULT_TRANSITION;
+    el.transitionSelect.value = mode;
+    CS.renderer.setTransition(mode);
+  }
+
   /* --------------------------------------------------------------- প্রয়োগ --- */
 
   function applyProject(project) {
@@ -273,6 +307,13 @@
       sizeSelect: $('sizeSelect'),
       fpsSelect: $('fpsSelect'),
       sizeHint: $('sizeHint'),
+      transitionSelect: $('transitionSelect'),
+      exportInfo: $('exportInfo'),
+      exName: $('exName'),
+      exType: $('exType'),
+      exLength: $('exLength'),
+      exSize: $('exSize'),
+      exNote: $('exNote'),
       buildBtn: $('buildBtn'),
       exampleBtn: $('exampleBtn'),
       charList: $('charList'),
@@ -350,6 +391,7 @@
     });
 
     applySize();
+    applyTransition();
     bindEvents();
     buildTimeline();
     CS.shortcuts.bind({

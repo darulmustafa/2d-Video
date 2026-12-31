@@ -18,6 +18,15 @@
   ];
 
   CS.FPS_OPTIONS = [30, 60];
+
+  /** দৃশ্য বদলের ধরন — এক দৃশ্য থেকে আরেকটায় যাওয়ার সময় */
+  CS.TRANSITIONS = [
+    { key: 'fade', label: 'ক্রসফেড (মিলিয়ে যায়)' },
+    { key: 'slide', label: 'স্লাইড (পাশ থেকে ঢোকে)' },
+    { key: 'wipe', label: 'ওয়াইপ (পর্দা সরে যায়)' },
+    { key: 'cut', label: 'কাট (সরাসরি বদল)' }
+  ];
+  CS.DEFAULT_TRANSITION = 'fade';
   CS.DEFAULT_SIZE = '9:16';
   CS.DEFAULT_FPS = 30;
 

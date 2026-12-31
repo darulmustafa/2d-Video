@@ -264,6 +264,7 @@ textarea {
 
 textarea:focus,
 select:focus,
+input:focus-visible,
 input[type="range"]:focus-visible,
 button:focus-visible,
 a:focus-visible,
