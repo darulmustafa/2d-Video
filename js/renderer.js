@@ -176,8 +176,9 @@
     var line = hit.line;
     if (!line) return;
     var local = hit.local;
-    var appear = U.clamp(local / 0.18, 0, 1);
-    var fadeOut = U.clamp((line.dur - local) / 0.15, 0, 1);
+    // প্রথম ফ্রেমেও সাবটাইটেল দেখা যাবে — ফেড-ইন নেই, শুধু শেষে মৃদু ফেড-আউট
+    var appear = 1;
+    var fadeOut = U.clamp((line.dur - local) / 0.12, 0, 1);
     var alpha = Math.min(appear, fadeOut);
 
     // নিচে কালো গ্রেডিয়েন্ট স্ক্রিম
@@ -207,7 +208,7 @@
     var bottomPad = H * 0.055;
     var textBlockH = lines.length * lineHeight;
     var startY = H - bottomPad - textBlockH + lineHeight * 0.75;
-    var lift = (1 - appear) * fontSize * 0.35;
+    var lift = 0;
 
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -215,14 +216,22 @@
     ctx.textBaseline = 'alphabetic';
     ctx.lineJoin = 'round';
 
-    // স্পিকারের নাম — সবুজ, ছোট, উপরে
+    // স্পিকারের নাম — সবুজ, সংলাপের উপরে, পেছনে হালকা কালো ফলক
     if (line.speaker) {
-      var nameSize = fontSize * 0.52;
+      var nameSize = Math.max(fontSize * 0.6, Math.min(W, H) * 0.026);
       U.setFont(ctx, nameSize, '700');
-      var nameY = startY - lineHeight * 0.95 - H * 0.006;
+      var nameY = startY - lineHeight * 0.78 - H * 0.004;
+      var nameW = ctx.measureText(line.speaker).width;
+      var padX = nameSize * 0.5;
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.55;
+      ctx.fillStyle = 'rgba(8,10,16,0.85)';
+      U.rr(ctx, W / 2 - nameW / 2 - padX, nameY - nameSize * 0.82, nameW + padX * 2, nameSize * 1.5, nameSize * 0.75);
+      ctx.fill();
+      ctx.restore();
       ctx.fillStyle = P.green;
-      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-      ctx.lineWidth = Math.max(3, nameSize * 0.22);
+      ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+      ctx.lineWidth = Math.max(3, nameSize * 0.2);
       ctx.strokeText(line.speaker, W / 2, nameY);
       ctx.fillText(line.speaker, W / 2, nameY);
     }
