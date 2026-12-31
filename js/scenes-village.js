@@ -15,7 +15,8 @@
   /* ---------------------------------------------------------- ১. নদীর ঘাট --- */
   S.register('river', function (ctx, W, H, t) {
     var hz = H * 0.58;
-    var waterBottom = H * CS.scenes.groundOf('river');
+    var waterBottom = H * 0.8; // পানি এখানেই শেষ, ডাঙা নিচে
+    var bankTop = H * CS.scenes.groundOf('river');
 
     // স্থির স্তর: আকাশ, পাহাড়,দূরের গাছের সারি, পানি — একবারই আঁকা হয়
     function base(g) {
@@ -106,18 +107,21 @@
 
     // ডাঙা (চরিত্রের পা এখানে)
     S.ground(ctx, W, H, H * 0.855, '#8fcf82', '#4f9a52', 'river.bank');
-    // নিচের ডাঙার ঘাসের ঝোপ
-    for (var gt = 0; gt < 14; gt++) {
-      var gx = (gt / 14) * W + W * 0.02;
+    // পানির ধারে ছোট ঘাস
+    ctx.fillStyle = 'rgba(40,90,48,0.35)';
+    ctx.fillRect(0, waterBottom - H * 0.004, W, H * 0.008);
+    for (var gt = 0; gt < 26; gt++) {
+      var gx = (gt / 26) * W + W * 0.02;
+      var base = bankTop + H * (0.012 + ((gt * 37) % 11) / 300);
       ctx.strokeStyle = gt % 2 ? '#3f8b48' : '#5aa85c';
-      ctx.lineWidth = Math.max(2, W * 0.004);
+      ctx.lineWidth = Math.max(2, W * 0.0035);
       ctx.beginPath();
-      ctx.moveTo(gx, H * 0.9);
-      ctx.quadraticCurveTo(gx + Math.sin(t + gt) * W * 0.006, waterBottom, gx + W * 0.012, H * 0.845);
+      ctx.moveTo(gx, base + H * 0.05);
+      ctx.quadraticCurveTo(gx + Math.sin(t + gt) * W * 0.006, base, gx + W * 0.01, base - H * 0.022);
       ctx.stroke();
     }
-    S.palm(ctx, W * 0.94, H * 0.9, H * 0.19, t);
-    S.palm(ctx, W * 0.05, H * 0.9, H * 0.15, t + 1.4);
+    S.palm(ctx, W * 0.94, H * 0.92, H * 0.19, t);
+    S.palm(ctx, W * 0.05, H * 0.92, H * 0.15, t + 1.4);
 
     // উড়ন্ত পাখি
     S.bird(ctx, W * (0.2 + 0.02 * Math.sin(t * 0.4)), H * 0.2, Math.min(W, H) * 0.012, t);

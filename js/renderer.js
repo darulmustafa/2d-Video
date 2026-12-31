@@ -115,8 +115,11 @@
       if (!ch) continue;
       var isSpeaking = speaker === name && !!hit;
       // উচ্চতা ফ্রেমের উচ্চতার অনুপাতে — ১৬:৯, ১:১, ৪:৫ সবখানে দৃশ্যের আসবাবের সঙ্গে একই সম্পর্ক থাকে
-      var wide = W > H;
-      var factor = block.cast.length > 1 ? (wide ? 0.38 : 0.315) : (wide ? 0.4 : 0.35);
+      // অনুপাত অনুযায়ী ফ্রেমিং: লম্বা রিলসে ছোট, স্কয়ারে বড় — সবখানে দৃশ্যের আসবাবের সাথে মেলে
+      var ratio = H / W;
+      var factor = block.cast.length > 1
+        ? (ratio > 1.5 ? 0.315 : ratio > 1.1 ? 0.33 : 0.38)
+        : (ratio > 1.5 ? 0.35 : ratio > 1.1 ? 0.37 : 0.4);
       var h = H * factor * (isSpeaking ? 1 : 0.94);
       var x = block.cast.length > 1 ? W * (i === 0 ? 0.32 : 0.68) : W * 0.5;
 
