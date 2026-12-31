@@ -45,6 +45,7 @@
     state.vignetteKey = '';
     // সাইজ বদলালে দৃশ্যের স্থির উপাদান আবার বানাতে হবে
     if (CS.scenes && CS.scenes._clearCache) CS.scenes._clearCache();
+    if (state.ctx && U.clearGradients) U.clearGradients(state.ctx);
   };
 
   R.getSize = function () {

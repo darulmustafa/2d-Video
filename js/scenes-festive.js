@@ -51,8 +51,8 @@
       var p = local / 0.6;
       var radius = ev.size * (0.25 + p * 1.1);
       var alpha = 1 - p;
-      for (var k2 = 0; k2 < 20; k2++) {
-        var ang = (k2 / 20) * Math.PI * 2;
+      for (var k2 = 0; k2 < 18; k2++) {
+        var ang = (k2 / 18) * Math.PI * 2;
         var dx = ev.x + Math.cos(ang) * radius;
         var dy = ev.y + Math.sin(ang) * radius + p * p * H * 0.05;
         ctx.fillStyle = U.rgba(ev.color, alpha * 0.9);
@@ -62,10 +62,7 @@
         U.circle(ctx, dx, dy, Math.max(3, W * 0.012 * (1 - p)));
         ctx.fill();
       }
-      if (p < 0.2) {
-        ctx.fillStyle = U.glow(ctx, ev.x, ev.y, ev.size * 1.2, ev.color, 0.5 * (1 - p * 5));
-        ctx.fillRect(ev.x - ev.size * 1.2, ev.y - ev.size * 1.2, ev.size * 2.4, ev.size * 2.4);
-      }
+      if (p < 0.2) U.glowAt(ctx, ev.x, ev.y, ev.size * 1.2, ev.color, 0.5 * (1 - p * 5));
     }
 
     // আলোর মালা — দোলে
@@ -91,10 +88,7 @@
       ctx.fillStyle = on2 > 0.5 ? 'rgba(255,214,120,0.95)' : 'rgba(255,214,120,0.45)';
       U.circle(ctx, bu.x, by2, W * 0.008);
       ctx.fill();
-      if (on2 > 0.5) {
-        ctx.fillStyle = U.glow(ctx, bu.x, by2, W * 0.03, '#ffd166', 0.35);
-        ctx.fillRect(bu.x - W * 0.03, by2 - W * 0.03, W * 0.06, W * 0.06);
-      }
+      if (on2 > 0.5) U.glowAt(ctx, bu.x, by2, W * 0.03, '#ffd166', 0.35);
     }
 
     // পতাকা বানানো (bunting)
@@ -120,8 +114,7 @@
       U.rr(ctx, lx2 - W * 0.012, H * 0.9, W * 0.024, H * 0.02, W * 0.006);
       ctx.fill();
       var flick = 0.6 + 0.4 * Math.abs(Math.sin(t * 6 + l));
-      ctx.fillStyle = U.glow(ctx, lx2, H * 0.89, W * 0.03, '#ffb347', 0.6 * flick);
-      ctx.fillRect(lx2 - W * 0.03, H * 0.89 - W * 0.03, W * 0.06, W * 0.06);
+      U.glowAt(ctx, lx2, H * 0.89, W * 0.03, '#ffb347', 0.6 * flick);
       ctx.fillStyle = 'rgba(255,200,90,' + (0.85 * flick).toFixed(3) + ')';
       U.ellipse(ctx, lx2, H * 0.888, W * 0.005, H * 0.008);
       ctx.fill();

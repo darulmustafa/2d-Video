@@ -47,9 +47,54 @@
     return cache[id];
   };
 
+  /*
+   * স্থির স্তর — দৃশ্যের অপরিবর্তনীয় অংশ (আকাশ, পাহাড়, ভবন, মাটি) একবার
+   * OffscreenCanvas-এ আঁকা হয়, পরে প্রতি ফ্রেমে শুধু drawImage।
+   * `build(g)`-এ শুধু সময়-নিরপেক্ষ জিনিস আঁকতে হবে।
+   */
+  var layers = {};
+
+  S.layer = function (key, W, H, tag, build) {
+    var id = key + '|' + tag + '|' + Math.round(W) + 'x' + Math.round(H);
+    if (layers[id] !== undefined) return layers[id];
+    var cv = null;
+    var g = null;
+    try {
+      if (typeof OffscreenCanvas !== 'undefined') {
+        cv = new OffscreenCanvas(Math.round(W), Math.round(H));
+        g = cv.getContext('2d');
+      } else if (typeof document !== 'undefined' && document.createElement) {
+        cv = document.createElement('canvas');
+        if (cv && typeof cv.getContext === 'function') {
+          cv.width = Math.round(W);
+          cv.height = Math.round(H);
+          g = cv.getContext('2d');
+        } else {
+          cv = null;
+        }
+      }
+    } catch (e) {
+      cv = null;
+      g = null;
+    }
+    if (!cv || !g) {
+      layers[id] = null; // এই ব্রাউজারে অফস্ক্রিন নেই — সরাসরি আঁকা হবে
+      return null;
+    }
+    build(g);
+    layers[id] = cv;
+    return cv;
+  };
+
+  /** স্থির স্তরটি মূল ক্যানভাসে বসানো */
+  S.paint = function (ctx, layer) {
+    if (layer) ctx.drawImage(layer, 0, 0);
+  };
+
   /** সাইজ বদলালে সব দৃশ্যের ক্যাশ খালি করতে হয় */
   S._clearCache = function () {
     cache = {};
+    layers = {};
     flies = null;
     fliesSize = '';
   };

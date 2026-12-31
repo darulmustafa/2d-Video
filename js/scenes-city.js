@@ -14,10 +14,9 @@
 
   /* -------------------------------------------------------- ৩. শহরের রাস্তা --- */
   S.register('street', function (ctx, W, H, t) {
-    S.sky(ctx, W, H, '#a9dcff', '#e8f6ff', H);
-    S.sun(ctx, W, W * 0.14, H * 0.13, Math.min(W, H) * 0.045, t);
-    S.clouds(ctx, W, H, t, H * 0.1, 3, 0.75, 'street');
-
+    // স্থির স্তর: আকাশ, দূরের বিল্ডিং, দোকান, রাস্তা, ফুটপাত
+    function base(g) {
+    S.sky(g, W, H, '#a9dcff', '#e8f6ff', H);
     // দূরের বিল্ডিং
     var far = S.statics('street.far', W, H, function (rnd) {
       var a = [];
@@ -31,40 +30,51 @@
     });
     for (var i = 0; i < far.length; i++) {
       var b = far[i];
-      ctx.fillStyle = b.tone;
-      ctx.fillRect(b.x, H * 0.62 - b.h, b.w, b.h);
-      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      g.fillStyle = b.tone;
+      g.fillRect(b.x, H * 0.62 - b.h, b.w, b.h);
+      g.fillStyle = 'rgba(255,255,255,0.5)';
       for (var wy = 0; wy < Math.floor(b.h / (H * 0.045)); wy++) {
         for (var wx = 0; wx < Math.floor(b.w / (W * 0.035)); wx++) {
-          ctx.fillRect(b.x + W * 0.01 + wx * W * 0.035, H * 0.62 - b.h + H * 0.012 + wy * H * 0.045, W * 0.018, H * 0.022);
+          g.fillRect(b.x + W * 0.01 + wx * W * 0.035, H * 0.62 - b.h + H * 0.012 + wy * H * 0.045, W * 0.018, H * 0.022);
         }
       }
     }
 
     // সামনের দোকান — জানালা, দরজা, ছাউনি
-    ctx.fillStyle = '#e5d3b8';
-    ctx.fillRect(W * 0.05, H * 0.36, W * 0.3, H * 0.34);
-    ctx.fillStyle = '#d3bf9d';
-    ctx.fillRect(W * 0.05, H * 0.36, W * 0.3, H * 0.02);
-    ctx.fillStyle = '#8fb3c4';
-    U.rr(ctx, W * 0.09, H * 0.41, W * 0.1, H * 0.1, W * 0.005);
-    ctx.fill();
-    ctx.strokeStyle = '#b7a484';
-    ctx.lineWidth = Math.max(2, W * 0.004);
-    ctx.stroke();
-    ctx.fillStyle = '#6b7f8c';
-    U.rr(ctx, W * 0.24, H * 0.55, W * 0.08, H * 0.15, W * 0.004);
-    ctx.fill();
+    g.fillStyle = '#e5d3b8';
+    g.fillRect(W * 0.05, H * 0.36, W * 0.3, H * 0.34);
+    g.fillStyle = '#d3bf9d';
+    g.fillRect(W * 0.05, H * 0.36, W * 0.3, H * 0.02);
+    g.fillStyle = '#8fb3c4';
+    U.rr(g, W * 0.09, H * 0.41, W * 0.1, H * 0.1, W * 0.005);
+    g.fill();
+    g.strokeStyle = '#b7a484';
+    g.lineWidth = Math.max(2, W * 0.004);
+    g.stroke();
+    g.fillStyle = '#6b7f8c';
+    U.rr(g, W * 0.24, H * 0.55, W * 0.08, H * 0.15, W * 0.004);
+    g.fill();
     for (var aw = 0; aw < 6; aw++) {
-      ctx.fillStyle = aw % 2 ? '#f2efe6' : '#d2604f';
-      U.poly(ctx, [W * (0.05 + aw * 0.05), H * 0.52, W * (0.1 + aw * 0.05), H * 0.52, W * (0.095 + aw * 0.05), H * 0.57, W * (0.055 + aw * 0.05), H * 0.57]);
-      ctx.fill();
+      g.fillStyle = aw % 2 ? '#f2efe6' : '#d2604f';
+      U.poly(g, [W * (0.05 + aw * 0.05), H * 0.52, W * (0.1 + aw * 0.05), H * 0.52, W * (0.095 + aw * 0.05), H * 0.57, W * (0.055 + aw * 0.05), H * 0.57]);
+      g.fill();
     }
-    ctx.fillStyle = '#3d4a52';
-    U.setFont(ctx, Math.round(Math.min(W, H) * 0.022), '700');
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('দোকান', W * 0.13, H * 0.39);
+    g.fillStyle = '#3d4a52';
+    U.setFont(g, Math.round(Math.min(W, H) * 0.022), '700');
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('দোকান', W * 0.13, H * 0.39);
+
+    }
+
+    var layer = S.layer('street', W, H, 'base', base);
+    if (layer) S.paint(ctx, layer);
+    else base(ctx);
+
+    // চলমান: সূর্য, মেঘ
+    S.sun(ctx, W, W * 0.14, H * 0.13, Math.min(W, H) * 0.045, t);
+    S.clouds(ctx, W, H, t, H * 0.1, 3, 0.75, 'street');
+
 
     // রাস্তা
     ctx.fillStyle = '#5b6069';

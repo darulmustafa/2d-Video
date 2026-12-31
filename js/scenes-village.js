@@ -15,30 +15,41 @@
   /* ---------------------------------------------------------- ১. নদীর ঘাট --- */
   S.register('river', function (ctx, W, H, t) {
     var hz = H * 0.58;
-    S.sky(ctx, W, H, '#9fe2ff', '#eaf9ff', H);
+    var waterBottom = H * CS.scenes.groundOf('river');
+
+    // স্থির স্তর: আকাশ, পাহাড়,দূরের গাছের সারি, পানি — একবারই আঁকা হয়
+    function base(g) {
+      S.sky(g, W, H, '#9fe2ff', '#eaf9ff', H);
+      S.hills(g, W, H, hz - H * 0.02, '#9ed9a6', 3, H * 0.05);
+
+      // দূরের গাছের সারি
+      var trees = S.statics('river.trees', W, H, function (rnd) {
+        var a = [];
+        for (var i = 0; i < 7; i++) a.push({ x: (i + 0.5) * (W / 7) + rnd.range(-30, 30), s: rnd.range(0.035, 0.055) * H });
+        return a;
+      });
+      g.fillStyle = '#86c98a';
+      g.fillRect(0, hz - H * 0.005, W, H * 0.03);
+      for (var i = 0; i < trees.length; i++) S.tree(g, trees[i].x, hz + H * 0.012, trees[i].s, '#3f9e5b', '#2d7c47');
+
+      // পানি
+      g.fillStyle = U.vgrad(g, 0, hz, waterBottom, '#6fc7e8', '#2f7fae');
+      g.fillRect(0, hz, W, waterBottom - hz);
+    }
+
+    var layer = S.layer('river', W, H, 'base', base);
+    if (layer) S.paint(ctx, layer);
+    else base(ctx);
+
+    // চলমান: সূর্য, মেঘ
     S.sun(ctx, W, W * 0.8, H * 0.16, Math.min(W, H) * 0.055, t);
     S.clouds(ctx, W, H, t, H * 0.16, 3, 0.9, 'river');
-    S.hills(ctx, W, H, hz - H * 0.02, '#9ed9a6', 3, H * 0.05);
-
-    // দূরের গাছের সারি
-    var trees = S.statics('river.trees', W, H, function (rnd) {
-      var a = [];
-      for (var i = 0; i < 7; i++) a.push({ x: (i + 0.5) * (W / 7) + rnd.range(-30, 30), s: rnd.range(0.035, 0.055) * H });
-      return a;
-    });
-    ctx.fillStyle = '#86c98a';
-    ctx.fillRect(0, hz - H * 0.005, W, H * 0.03);
-    for (var i = 0; i < trees.length; i++) S.tree(ctx, trees[i].x, hz + H * 0.012, trees[i].s, '#3f9e5b', '#2d7c47');
-
-    // পানি
-    ctx.fillStyle = U.vgrad(ctx, 0, hz, H * 0.86, '#6fc7e8', '#2f7fae');
-    ctx.fillRect(0, hz, W, H * 0.86 - hz);
 
     // ঢেউ
     ctx.strokeStyle = 'rgba(255,255,255,0.4)';
     ctx.lineWidth = Math.max(2, H * 0.003);
     for (var w = 0; w < 12; w++) {
-      var wy = hz + (w / 12) * (H * 0.86 - hz);
+      var wy = hz + (w / 12) * (waterBottom - hz);
       var off = Math.sin(t * 1.1 + w * 0.7) * W * 0.02;
       ctx.beginPath();
       ctx.moveTo(W * 0.06 + off, wy);
@@ -57,7 +68,7 @@
 
     // নৌকা — দোলে আর ভেসে যায়
     var bx = W * 0.3 + Math.sin(t * 0.25) * W * 0.06;
-    var by = hz + (H * 0.86 - hz) * 0.55 + Math.sin(t * 1.3) * H * 0.008;
+    var by = hz + (waterBottom - hz) * 0.55 + Math.sin(t * 1.3) * H * 0.008;
     ctx.save();
     ctx.translate(bx, by);
     ctx.rotate(Math.sin(t * 1.1) * 0.035);
@@ -88,10 +99,10 @@
     // ঘাটের সিঁড়ি
     ctx.fillStyle = '#b9b2a4';
     for (var st = 0; st < 4; st++) {
-      ctx.fillRect(0, H * 0.86 - st * H * 0.018, W * 0.3 - st * W * 0.03, H * 0.02);
+      ctx.fillRect(0, waterBottom - st * H * 0.018, W * 0.3 - st * W * 0.03, H * 0.02);
     }
     ctx.fillStyle = '#9b9488';
-    ctx.fillRect(0, H * 0.86 - H * 0.072, W * 0.24, H * 0.012);
+    ctx.fillRect(0, waterBottom - H * 0.072, W * 0.24, H * 0.012);
 
     // ডাঙা (চরিত্রের পা এখানে)
     S.ground(ctx, W, H, H * 0.855, '#8fcf82', '#4f9a52', 'river.bank');
@@ -102,7 +113,7 @@
       ctx.lineWidth = Math.max(2, W * 0.004);
       ctx.beginPath();
       ctx.moveTo(gx, H * 0.9);
-      ctx.quadraticCurveTo(gx + Math.sin(t + gt) * W * 0.006, H * 0.86, gx + W * 0.012, H * 0.845);
+      ctx.quadraticCurveTo(gx + Math.sin(t + gt) * W * 0.006, waterBottom, gx + W * 0.012, H * 0.845);
       ctx.stroke();
     }
     S.palm(ctx, W * 0.94, H * 0.9, H * 0.19, t);
