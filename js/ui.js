@@ -34,7 +34,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
       node.hidden = true;
-    }, kind === 'err' ? 5200 : 3200);
+    }, kind === 'err' ? 5200 : 4000);
   };
 
   /* -------------------------------------------------------------- টাইমলাইন --- */
@@ -253,9 +253,18 @@
   UI.syncTransport = function (nodes, time, duration) {
     nodes.timeLabel.textContent = U.clock(time);
     nodes.durationLabel.textContent = U.clock(duration);
-    if (document.activeElement !== nodes.scrub) nodes.scrub.value = String(time);
-    var pct = duration > 0 ? (time / duration) * 100 : 0;
-    nodes.scrub.style.setProperty('--fill', pct.toFixed(2) + '%');
+    // ড্র্যাগ করার সময় থাম্ব আর ভরা অংশ একসাথে চলে — আগে শুধু ভরা অংশ এগিয়ে যেত
+    if (document.activeElement === nodes.scrub) return;
+    nodes.scrub.value = String(time);
+    UI.paintScrub(nodes.scrub, time, duration);
+  };
+
+  /** স্ক্রাবের ভরা অংশ — থাম্বের সাথে হুবহু মিলে যায় */
+  UI.paintScrub = function (scrub, value, duration) {
+    if (!scrub) return;
+    var pct = duration > 0 ? (Number(value) / duration) * 100 : 0;
+    pct = Math.max(0, Math.min(100, pct));
+    scrub.style.setProperty('--fill', pct.toFixed(2) + '%');
   };
 
   UI.setPlayingIcon = function (btn, playing) {

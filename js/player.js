@@ -26,6 +26,7 @@
     nodes = opts || {};
     if (nodes.scrub) {
       nodes.scrub.addEventListener('input', function () {
+        if (CS.ui && CS.ui.paintScrub) CS.ui.paintScrub(nodes.scrub, nodes.scrub.value, state.timeline ? state.timeline.duration : 0);
         var v = parseFloat(nodes.scrub.value) || 0;
         state.playing = false;
         if (CS.ui) CS.ui.setPlayingIcon(nodes.playBtn, false);

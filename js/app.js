@@ -198,6 +198,10 @@
     });
 
     el.exampleBtn.addEventListener('click', function () {
+      var current = el.scriptInput.value.trim();
+      if (current && current !== CS.DEFAULT_SCRIPT.trim()) {
+        if (!global.confirm('উদাহরণ ফিরিয়ে আনলে আপনার বর্তমান স্ক্রিপ্ট মুছে যাবে। নিশ্চিত?')) return;
+      }
       el.scriptInput.value = CS.DEFAULT_SCRIPT;
       state.project.script = CS.DEFAULT_SCRIPT;
       buildTimeline({ announce: true, toStart: true });
