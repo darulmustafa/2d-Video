@@ -74,6 +74,8 @@
     el.recordProgress.style.width = '0%';
     el.recordStatus.textContent = 'রেকর্ডিং শুরু হচ্ছে…';
     setStatus('রেকর্ডিং চলছে');
+    var mismatch = durationWarning();
+    if (mismatch) toast(mismatch, 'err');
 
     try {
       recording = CS.recorder.start({
@@ -134,6 +136,20 @@
   }
 
   /* ----------------------------------------------------------------- ভয়েস --- */
+
+  /** দৈর্ঘ্যের অমিল থাকলে সংক্ষিপ্ত বার্তা (রেকর্ডিংয়ের আগেও দেখানো হয়) */
+  function durationWarning() {
+    var voiceDur = CS.audio.getDuration();
+    var tl = ctx.getTimeline ? ctx.getTimeline() : null;
+    var videoDur = tl ? tl.duration : 0;
+    if (!CS.audio.hasAudio() || !voiceDur || !videoDur) return '';
+    var diff = videoDur - voiceDur;
+    if (Math.abs(diff) <= Math.max(1, videoDur * 0.1)) return '';
+    if (diff > 0) {
+      return 'ভয়েস ' + U.clock(voiceDur) + ', ভিডিও ' + U.clock(videoDur) + ' — শেষ ' + U.clock(diff) + ' নীরব থাকবে।';
+    }
+    return 'ভয়েস ' + U.clock(voiceDur) + ', ভিডিও ' + U.clock(videoDur) + ' — শেষ ' + U.clock(-diff) + ' কেটে যাবে।';
+  }
 
   /** অডিও ও ভিডিওর দৈর্ঘ্য না মিললে আগেই সৎ সতর্কতা */
   function updateDurationNote() {
