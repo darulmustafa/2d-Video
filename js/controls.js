@@ -77,6 +77,7 @@
     setStatus('রেকর্ডিং চলছে');
     var mismatch = durationWarning();
     if (mismatch) toast(mismatch, 'err');
+    CS.recorder.useWebCodecs = !!(el.wcToggle && el.wcToggle.checked && CS.webcodecs && CS.webcodecs.supported());
 
     try {
       recording = CS.recorder.start({
@@ -137,6 +138,26 @@
   }
 
   function bindRecording() {
+    if (el.wcLine && CS.webcodecs) {
+      var supported = CS.webcodecs.supported();
+      el.wcLine.hidden = !supported;
+      if (supported) {
+        el.wcToggle.addEventListener('change', function () {
+          CS.recorder.useWebCodecs = !!el.wcToggle.checked;
+          if (el.wcToggle.checked) {
+            CS.webcodecs.canEncodeAvc().then(function (ok) {
+              if (!ok) {
+                el.wcToggle.checked = false;
+                CS.recorder.useWebCodecs = false;
+                toast('এই ব্রাউজারে H.264 এনকোডার নেই — সাধারণ রেকর্ডিং ব্যবহার করুন।', 'err');
+              } else {
+                toast('দ্রুত MP4 (WebCodecs) চালু — রেকর্ডিংয়ে সময় কম লাগবে।', 'ok');
+              }
+            });
+          }
+        });
+      }
+    }
     el.recordBtn.addEventListener('click', startRecording);
     el.recordStopBtn.addEventListener('click', function () {
       if (recording) recording.stop();

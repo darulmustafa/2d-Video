@@ -26,6 +26,7 @@
     micStream: null,
     micChunks: null,
     name: '',
+    blob: null,
     speaking: false,
     music: null,
     musicGain: null,
@@ -79,6 +80,11 @@
     return state.name;
   };
 
+  /** ভয়েসের আসল ব্লব (WebCodecs এক্সপোর্টে অডিও এনকোড করতে লাগে) */
+  A.getBlob = function () {
+    return state.blob;
+  };
+
   A.setVolume = function (v) {
     if (state.gain) state.gain.gain.value = Math.max(0, Math.min(2, v));
   };
@@ -130,6 +136,7 @@
     }
     state.sourceNode = null;
     state.element = null;
+    state.blob = null;
     if (state.url) {
       try {
         URL.revokeObjectURL(state.url);
@@ -152,6 +159,7 @@
     el.src = state.url;
     el.crossOrigin = 'anonymous';
     state.element = el;
+    state.blob = blob;
     state.name = name || 'ভয়েস';
     var source = ctx.createMediaElementSource(el);
     source.connect(state.analyser);

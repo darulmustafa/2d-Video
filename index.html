@@ -220,6 +220,10 @@
           <button type="button" class="btn btn-danger" id="recordStopBtn" hidden>⏹️ থামান</button>
           <a class="btn btn-success" id="downloadLink" hidden download="cartoon-video.mp4">⬇️ ডাউনলোড</a>
           <span class="record-status" id="recordStatus"></span>
+          <label class="check-line" id="wcLine" hidden>
+            <input type="checkbox" id="wcToggle" />
+            <span>দ্রুত MP4 (WebCodecs H.264)</span>
+          </label>
         </div>
         <p class="warn-note">⏱️ রেকর্ডিং রিয়েল-টাইম — ভিডিও যত লম্বা, তত সময় লাগবে। রেকর্ডিং চলাকালে ট্যাব খোলা রাখুন।</p>
         <div class="progress" id="recordProgressWrap" hidden>
@@ -238,6 +242,7 @@
 
   <div class="toast" id="toast" role="alert" aria-live="assertive" hidden></div>
 
+  <script src="./js/vendor/mp4-muxer.js"></script>
   <script src="./js/config.js"></script>
   <script src="./js/utils.js"></script>
   <script src="./js/characters-draw.js"></script>
@@ -250,6 +255,7 @@
   <script src="./js/parser.js"></script>
   <script src="./js/renderer.js"></script>
   <script src="./js/audio.js"></script>
+  <script src="./js/exporter-webcodecs.js"></script>
   <script src="./js/recorder.js"></script>
   <script src="./js/storage.js"></script>
   <script src="./js/ui.js"></script>

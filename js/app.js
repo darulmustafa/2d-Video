@@ -337,6 +337,8 @@
       recordBtn: $('recordBtn'),
       recordStopBtn: $('recordStopBtn'),
       recordStatus: $('recordStatus'),
+      wcLine: $('wcLine'),
+      wcToggle: $('wcToggle'),
       recordProgress: $('recordProgress'),
       recordProgressWrap: $('recordProgressWrap'),
       downloadLink: $('downloadLink'),

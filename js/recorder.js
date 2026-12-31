@@ -14,7 +14,8 @@
   var REC = (CS.recorder = {});
 
   var supportCache = null;
-  REC.busy = false; // রেকর্ডিং চলার সময় প্রিভিউ প্লেব্যাক বন্ধ রাখতে
+  REC.busy = false;
+  REC.useWebCodecs = false; // চেকবক্স দিয়ে চালু হয় (পরীক্ষামূলক H.264 পথ) // রেকর্ডিং চলার সময় প্রিভিউ প্লেব্যাক বন্ধ রাখতে
 
   function isTypeSupported(mime) {
     if (typeof global.MediaRecorder === 'undefined') return false;
@@ -100,6 +101,43 @@
 
     REC.busy = true;
     var fps = o.fps || CS.DEFAULT_FPS;
+
+    // WebCodecs পথ: বেছে নেওয়া থাকলে আর সাপোর্ট থাকলে সেটাই
+    if (REC.useWebCodecs && CS.webcodecs && CS.webcodecs.supported()) {
+      var wc = CS.webcodecs.exportMp4({
+        canvas: canvas,
+        fps: fps,
+        duration: Math.max(0.5, o.duration || 3),
+        onProgress: function (t, total) {
+          if (o.onProgress) o.onProgress(t, total);
+        },
+        onDone: function (result) {
+          REC.busy = false;
+          if (CS.audio) {
+            CS.audio.pause();
+            CS.audio.seek(0);
+            CS.audio.pauseMusic();
+          }
+          if (o.onDone) o.onDone(result);
+        },
+        onError: function (err) {
+          REC.busy = false;
+          if (o.onError) o.onError(err);
+        }
+      });
+      return {
+        isRecording: function () {
+          return wc.isRecording();
+        },
+        stop: function () {
+          wc.stop();
+        },
+        cancel: function () {
+          wc.cancel();
+        }
+      };
+    }
+
     var duration = Math.max(0.5, o.duration || 3);
     var totalFrames = Math.max(1, Math.round(duration * fps));
     var format = REC.pickFormat();
