@@ -105,7 +105,8 @@
     var speaker = hit && hit.line ? hit.line.speaker : null;
     var lineLocal = hit ? hit.local : 0;
     var audioLip = CS.audio && CS.audio.hasAudio && CS.audio.hasAudio();
-    var groundY = H * 0.86;
+    // প্রতিটি দৃশ্যের নিজের মাটির রেখা — পা কখনো পানিতে/ছাদে ভাসে না
+    var groundY = H * CS.scenes.groundOf(block.scene);
 
     for (var i = 0; i < names.length; i++) {
       var name = names[i];

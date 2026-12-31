@@ -26,72 +26,84 @@
   CS.SCENES = [
     {
       key: 'river',
+      ground: 0.855,
       label: 'নদীর ঘাট',
       emoji: '⛵',
       aliases: ['নদীর ঘাট', 'নদী', 'ঘাট', 'নৌকা', 'নদীঘাট', 'river', 'ghat', 'boat']
     },
     {
       key: 'teashop',
+      ground: 0.86,
       label: 'চায়ের দোকান',
       emoji: '🍵',
       aliases: ['চায়ের দোকান', 'চা', 'চায়ের', 'দোকান', 'tea', 'teashop', 'shop']
     },
     {
       key: 'street',
+      ground: 0.86,
       label: 'শহরের রাস্তা',
       emoji: '🚌',
       aliases: ['শহরের রাস্তা', 'শহর', 'রাস্তা', 'সড়ক', 'street', 'city', 'road']
     },
     {
       key: 'paddy',
+      ground: 0.86,
       label: 'ধানক্ষেত',
       emoji: '🌾',
       aliases: ['ধানক্ষেত', 'ধান', 'খেত', 'মাঠ', 'গ্রাম', 'paddy', 'field', 'village']
     },
     {
       key: 'classroom',
+      ground: 0.86,
       label: 'ক্লাসরুম',
       emoji: '🏫',
       aliases: ['ক্লাসরুম', 'ক্লাস', 'স্কুল', 'শ্রেণিকক্ষ', 'classroom', 'school']
     },
     {
       key: 'nightsky',
+      ground: 0.86,
       label: 'রাতের আকাশ',
       emoji: '🌙',
       aliases: ['রাতের আকাশ', 'রাত', 'আকাশ', 'তারা', 'night', 'nightsky', 'sky']
     },
     {
       key: 'drawingroom',
+      ground: 0.86,
       label: 'ড্রয়িংরুম',
       emoji: '🛋️',
       aliases: ['ড্রয়িংরুম', 'বসার ঘর', 'ঘর', 'বাড়ি', 'রুম', 'drawingroom', 'room', 'home']
     },
     {
       key: 'mosque',
+      ground: 0.86,
       label: 'মসজিদ',
       emoji: '🕌',
       aliases: ['মসজিদ', 'মসজিদের', 'মিনার', 'mosque', 'masjid']
     },
     {
       key: 'market',
+      ground: 0.86,
       label: 'গ্রামের হাট',
       emoji: '🧺',
       aliases: ['গ্রামের হাট', 'হাট', 'বাজার', 'market', 'haat']
     },
     {
       key: 'hospital',
+      ground: 0.86,
       label: 'হাসপাতাল',
       emoji: '🏥',
       aliases: ['হাসপাতাল', 'ডাক্তার', 'ক্লিনিক', 'hospital', 'clinic']
     },
     {
       key: 'festival',
+      ground: 0.86,
       label: 'উৎসব (আতশবাজি)',
       emoji: '🎆',
       aliases: ['উৎসব', 'আতশবাজি', 'অনুষ্ঠান', 'ঈদ', 'পূজা', 'festival', 'fireworks']
     },
     {
       key: 'playground',
+      ground: 0.86,
       label: 'খেলার মাঠ',
       emoji: '⚽',
       aliases: ['খেলার মাঠ', 'খেলা', 'ফুটবল', 'মাঠ', 'playground', 'football']

@@ -27,6 +27,18 @@
     S.registry[key] = drawFn;
   };
 
+  /**
+   * দৃশ্যের মাটির রেখা (০–১) — চরিত্রের পা ঠিক এই রেখায় বসে।
+   * প্রতিটি দৃশ্য config.js-এ নিজের `ground` মান দেয়; না থাকলে ০.৮৬।
+   */
+  S.groundOf = function (key) {
+    var list = CS.SCENES || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].key === key) return typeof list[i].ground === 'number' ? list[i].ground : 0.86;
+    }
+    return 0.86;
+  };
+
   /** দৃশ্যের স্থির উপাদান একবারই বানানো হয় (প্রতি ফ্রেমে অ্যালোকেশন নয়) */
   var cache = {};
   S.statics = function (key, W, H, build) {
