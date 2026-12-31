@@ -202,6 +202,7 @@
 .stage-overlay {
   position: absolute;
   inset: 8px;
+  pointer-events: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -211,6 +212,13 @@
   padding: 20px;
   font-weight: 600;
   color: #ffd9b8;
+}
+
+/* ওভারলে কখনোই ক্যানভাসের ক্লিক আটকাবে না — শুধু ভেতরের বাটন ক্লিক নেয় */
+.stage-overlay button,
+.stage-overlay .btn,
+.stage-overlay a {
+  pointer-events: auto;
 }
 
 /* ----------------------------------------------------------------- ট্রান্সপোর্ট */
