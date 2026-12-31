@@ -147,7 +147,7 @@
   D.hairBack = function (ctx, char) {
     if (char.hairStyle !== 'long') return;
     ctx.fillStyle = U.darken(char.hair, -0.15);
-    U.rr(ctx, -D.HEAD_R - 18, D.HEAD_Y - 30, (D.HEAD_R + 18) * 2, 300, 60);
+    U.rr(ctx, -D.HEAD_R - 22, D.HEAD_Y - 34, (D.HEAD_R + 22) * 2, 360, 64);
     ctx.fill();
   };
 
@@ -158,24 +158,31 @@
     ctx.fillStyle = char.hair;
 
     if (style === 'long') {
-      // মাথার চারপাশে লম্বা চুল
+      // দুই পাশের চুলের লতা — মুখের বাইরে, চোখ/গাল ঢাকে না
+      for (var lock = -1; lock <= 1; lock += 2) {
+        ctx.beginPath();
+        ctx.moveTo(lock * (hr - 14), hy - 46);
+        ctx.quadraticCurveTo(lock * (hr + 34), hy + 120, lock * (hr + 16), hy + 300);
+        ctx.quadraticCurveTo(lock * (hr - 22), hy + 316, lock * (hr - 26), hy + 250);
+        ctx.quadraticCurveTo(lock * (hr - 34), hy + 90, lock * (hr - 12), hy - 46);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // মাথার উপর চুল — ভুরুর উপরে থামে
       ctx.beginPath();
-      ctx.moveTo(-hr - 6, hy + 30);
-      ctx.quadraticCurveTo(-hr - 26, hy + 170, -hr + 6, hy + 210);
-      ctx.quadraticCurveTo(-60, hy + 150, -20, hy - 70);
-      ctx.quadraticCurveTo(0, hy - 130, 20, hy - 70);
-      ctx.quadraticCurveTo(60, hy + 150, hr - 6, hy + 210);
-      ctx.quadraticCurveTo(hr + 26, hy + 170, hr + 6, hy + 30);
-      ctx.quadraticCurveTo(hr, hy - hr - 20, 0, hy - hr - 22);
-      ctx.quadraticCurveTo(-hr, hy - hr - 20, -hr - 6, hy + 30);
+      ctx.moveTo(-hr - 12, hy - 26);
+      ctx.quadraticCurveTo(-hr - 14, hy - hr - 34, 0, hy - hr - 30);
+      ctx.quadraticCurveTo(hr + 14, hy - hr - 34, hr + 12, hy - 26);
+      ctx.quadraticCurveTo(hr * 0.6, hy - 62, 8, hy - 58);
+      ctx.quadraticCurveTo(-hr * 0.6, hy - 62, -hr - 12, hy - 26);
       ctx.closePath();
       ctx.fill();
       // চুলের স্ট্র্যান্ড
       ctx.strokeStyle = U.darken(char.hair, -0.25);
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(-hr + 2, hy + 40);
-      ctx.quadraticCurveTo(-hr + 8, hy + 140, -hr + 26, hy + 190);
+      ctx.moveTo(-hr + 4, hy + 30);
+      ctx.quadraticCurveTo(-hr + 2, hy + 140, -hr + 22, hy + 190);
       ctx.stroke();
       return;
     }
@@ -338,7 +345,7 @@
       ctx.stroke();
       // কনুই থেকে নিচের হাত
       ctx.translate(0, 164);
-      ctx.rotate(-side * 0.12);
+      ctx.rotate(-side * (0.16 + swing * 0.5));
       ctx.strokeStyle = U.darken(skin, -0.35);
       ctx.lineWidth = 34;
       ctx.beginPath();
@@ -346,7 +353,7 @@
       ctx.lineTo(0, 118);
       ctx.stroke();
       ctx.strokeStyle = skin;
-      ctx.lineWidth = 28;
+      ctx.lineWidth = 30;
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(0, 118);

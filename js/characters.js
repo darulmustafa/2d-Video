@@ -133,11 +133,12 @@
     }
 
     // চুল, দাড়ি, মুখ
+    // চোখ-মুখ আগে, দাড়ি তার পরে, ঠোঁট সবার উপরে — যাতে লিপ-সিঙ্ক দেখা যায়
     D.hairFront(ctx, ch);
-    D.beard(ctx, ch);
     D.eyes(ctx, ch, time, talking);
     D.brows(ctx, ch, talking);
     D.nose(ctx, ch);
+    D.beard(ctx, ch);
     D.mouth(ctx, talking ? D.mouthLevel(open || 0.35) : D.mouthLevel(open), talking, time);
     D.glasses(ctx, ch);
 
