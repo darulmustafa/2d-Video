@@ -36,6 +36,7 @@
   };
 
   C.bind = function () {
+    bindMusic();
     bindVoice();
     bindRecording();
     updateVoiceUI();
@@ -379,7 +380,77 @@
     });
   }
 
+  /* ------------------------------------------------------------- মিউজিক --- */
+
+  var MUSIC_KEY = 'cartoon-studio-music-vol-v1';
+
+  function musicStoredVolume() {
+    try {
+      var raw = global.localStorage && global.localStorage.getItem(MUSIC_KEY);
+      var n = raw == null ? 30 : Number(raw);
+      return isFinite(n) ? Math.max(0, Math.min(100, n)) : 30;
+    } catch (e) {
+      return 30;
+    }
+  }
+
+  function applyMusicVolume(pct, save) {
+    CS.audio.setMusicVolume(pct / 100);
+    if (el.musicVolVal) el.musicVolVal.textContent = U.bn(Math.round(pct)) + '%';
+    if (el.musicVolume) {
+      el.musicVolume.value = String(pct);
+      el.musicVolume.style.setProperty('--fill', pct.toFixed(1) + '%');
+    }
+    if (save) {
+      try {
+        if (global.localStorage) global.localStorage.setItem(MUSIC_KEY, String(pct));
+      } catch (e) {
+        /* চুপচাপ */
+      }
+    }
+  }
+
+  function updateMusicUI() {
+    var has = CS.audio.hasMusic();
+    if (el.musicInfo) {
+      el.musicInfo.textContent = has
+        ? 'মিউজিক: ' + CS.audio.getMusicName() + ' — লুপে চলবে, ভয়েসের সময় ২৫%-এ নেমে আসবে।'
+        : 'মিউজিক লুপে চলবে; ভয়েস চলার সময় নিজে থেকেই ২৫%-এ নেমে আসবে (ডাকিং)।';
+    }
+    if (el.musicClearBtn) el.musicClearBtn.disabled = !has;
+  }
+
+  function bindMusic() {
+    if (!el.musicFile) return;
+    applyMusicVolume(musicStoredVolume(), false);
+    el.musicVolume.addEventListener('input', function () {
+      applyMusicVolume(Number(el.musicVolume.value), true);
+    });
+    el.musicFile.addEventListener('change', function () {
+      var file = el.musicFile.files && el.musicFile.files[0];
+      if (!file) return;
+      CS.audio.unlock();
+      CS.audio.loadMusic(file).then(
+        function () {
+          updateMusicUI();
+          toast('মিউজিক লোড হয়েছে — এক্সপোর্টে ভয়েসের সাথে মিশে যাবে।', 'ok');
+        },
+        function (err) {
+          toast(err.message || 'মিউজিক লোড করা যায়নি।', 'err');
+        }
+      );
+      el.musicFile.value = '';
+    });
+    el.musicClearBtn.addEventListener('click', function () {
+      CS.audio.removeMusic();
+      updateMusicUI();
+      toast('মিউজিক মুছে ফেলা হয়েছে।');
+    });
+    updateMusicUI();
+  }
+
   C.updateVoiceUI = updateVoiceUI;
+  C.updateMusicUI = updateMusicUI;
   C.updateFormatBadge = updateFormatBadge;
   C.updateDurationNote = updateDurationNote;
   C.applyVolume = applyVolume;

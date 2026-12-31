@@ -141,6 +141,7 @@
       if (CS.audio) {
         CS.audio.pause();
         CS.audio.seek(0);
+        CS.audio.pauseMusic();
         CS.audio.stopSpeaking();
       }
       stream.getTracks().forEach(function (track) {
@@ -250,9 +251,14 @@
       startTime = U.now();
 
       // ভয়েস থাকলে একই সময়ে শুরু (ভিডিওর সাথে সিঙ্ক)
-      if (audioTrack && CS.audio) {
-        CS.audio.seek(0);
-        CS.audio.play(0);
+      if (CS.audio) {
+        if (audioTrack) {
+          CS.audio.seek(0);
+          CS.audio.play(0);
+        } else if (CS.audio.hasMusic && CS.audio.hasMusic()) {
+          // ভয়েস নেই, শুধু মিউজিক — তাও ভিডিওর সাথে শুরু হবে
+          CS.audio.playMusic(0);
+        }
       }
 
       rafId = requestAnimationFrame(loop);

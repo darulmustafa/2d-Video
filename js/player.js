@@ -134,6 +134,7 @@
     }
     if (CS.ui) CS.ui.setPlayingIcon(nodes.playBtn, false);
     CS.audio.pause();
+    CS.audio.pauseMusic();
     CS.audio.stopSpeaking();
     sync();
     syncLine();
@@ -181,6 +182,7 @@
       state.rafId = 0;
     }
     CS.audio.pause();
+    CS.audio.pauseMusic();
     CS.audio.seek(0);
     if (CS.ui) CS.ui.setPlayingIcon(nodes.playBtn, false);
   };

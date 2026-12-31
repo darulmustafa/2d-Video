@@ -124,6 +124,20 @@
           <p class="mini-hint duration-note" id="durationNote" hidden></p>
         </div>
 
+        <div class="voice-block">
+          <h3 class="sub-title">ব্যাকগ্রাউন্ড মিউজিক <span class="mini-hint">(ঐচ্ছিক, এক্সপোর্টে মিশবে)</span></h3>
+          <label class="btn btn-block file-btn" for="musicFile">🎵 মিউজিক ফাইল আপলোড (mp3 / wav)</label>
+          <input type="file" id="musicFile" accept="audio/*" hidden />
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost" id="musicClearBtn">🗑️ মিউজিক মুছুন</button>
+          </div>
+          <label class="field volume-field">
+            <span>মিউজিক ভলিউম <b id="musicVolVal">৩০%</b></span>
+            <input type="range" id="musicVolume" min="0" max="100" step="5" value="30" aria-label="মিউজিকের ভলিউম" />
+          </label>
+          <p class="mini-hint" id="musicInfo">মিউজিক লুপে চলবে; ভয়েস চলার সময় নিজে থেকেই ২৫%-এ নেমে আসবে (ডাকিং)।</p>
+        </div>
+
         <div class="voice-block tts-block">
           <h3 class="sub-title">ব্রাউজার TTS <span class="pill pill-sm">শুধু প্রিভিউ</span></h3>
           <div class="tts-row">
