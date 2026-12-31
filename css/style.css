@@ -141,6 +141,8 @@ code {
   border: 1px solid rgba(74, 222, 128, 0.35);
   color: #a7f3c6;
   white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .badge-muted {

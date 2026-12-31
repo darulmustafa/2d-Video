@@ -47,7 +47,10 @@
       size: size,
       fps: fps,
       chars: chars,
-      savedAt: typeof src.savedAt === 'string' ? src.savedAt : null
+      savedAt: typeof src.savedAt === 'string' ? src.savedAt : null,
+      // অডিও ফাইল নিজে সেভ হয় না (বড়), শুধু নামটা মনে রাখা হয় যাতে পরে খুঁজে পাওয়া যায়
+      voiceName: typeof src.voiceName === 'string' ? src.voiceName.slice(0, 120) : '',
+      musicName: typeof src.musicName === 'string' ? src.musicName.slice(0, 120) : ''
     };
   };
 
@@ -115,6 +118,11 @@
   ST.exportJSON = function (project) {
     var clean = ST.sanitize(project);
     clean.savedAt = new Date().toISOString();
+    // কোন ভয়েস/মিউজিক ব্যবহার করছিলেন — ফাইলে নাম লিখে রাখি
+    if (CS.audio) {
+      if (CS.audio.hasAudio && CS.audio.hasAudio() && CS.audio.getName) clean.voiceName = CS.audio.getName();
+      if (CS.audio.hasMusic && CS.audio.hasMusic() && CS.audio.getMusicName) clean.musicName = CS.audio.getMusicName();
+    }
     var text = JSON.stringify(clean, null, 2);
     var blob = new Blob([text], { type: 'application/json' });
     var stamp = clean.savedAt.slice(0, 16).replace(/[:T]/g, '-');
