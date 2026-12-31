@@ -40,7 +40,7 @@
   /* -------------------------------------------------------------- টাইমলাইন --- */
 
   /** @param onSeek(seconds) — লাইনে ক্লিক করলে ডাকা হয় */
-  UI.buildTimelineList = function (container, timeline, onSeek) {
+  UI.buildTimelineList = function (container, timeline, onSeek, onSpeak) {
     container.innerHTML = '';
     if (!timeline || !timeline.lines.length) {
       var empty = document.createElement('p');
@@ -86,6 +86,22 @@
       row.appendChild(speaker);
       row.appendChild(text);
       row.appendChild(meta);
+
+      // 🔊 শুধু এই লাইনটা TTS-এ শোনা (স্ক্রিপ্ট রিভিউয়ের জন্য)
+      var say = document.createElement('button');
+      say.type = 'button';
+      say.className = 'tl-speak';
+      say.textContent = '🔊';
+      say.title = 'এই লাইনটা শুনুন (TTS প্রিভিউ)';
+      say.setAttribute('aria-label', 'লাইন ' + U.bn(line.index + 1) + ' TTS-এ শুনুন');
+      say.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (onSpeak) onSpeak(line.index);
+      });
+      say.addEventListener('keydown', function (ev) {
+        ev.stopPropagation();
+      });
+      row.appendChild(say);
 
       function go() {
         onSeek(parseFloat(row.dataset.start) + 0.01);

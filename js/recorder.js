@@ -50,31 +50,41 @@
     return typeof global.MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream;
   };
 
-  /** UI-তে দেখানোর জন্য বাংলা বার্তা */
+  /** mimeType থেকে আসল কোডেকের নাম — বানিয়ে বলা নয়, যা সত্যিই রেকর্ড হবে */
+  REC.codecOf = function (mime) {
+    var m = String(mime || '').toLowerCase();
+    if (/avc1|h\.?264/.test(m)) return 'H.264';
+    if (/hev1|hvc1|h\.?265/.test(m)) return 'H.265';
+    if (/vp9|vp09/.test(m)) return 'VP9';
+    if (/vp8|vp0?8/.test(m)) return 'VP8';
+    if (/av01/.test(m)) return 'AV1';
+    return '';
+  };
+
+  /** UI-তে দেখানোর জন্য বাংলা বার্তা (হেডারে ছোট, টুলটিপে বিস্তারিত) */
   REC.describe = function () {
     if (!REC.isSupported()) {
       return {
         ok: false,
         mp4: false,
-        text: '⚠️ এই ব্রাউজারে ভিডিও রেকর্ডিং নেই',
-        detail: 'Chrome/Edge (ডেস্কটপ বা অ্যান্ড্রয়েড) ব্যবহার করুন।'
+        text: 'রেকর্ডিং নেই',
+        detail: 'এই ব্রাউজারে ভিডিও রেকর্ডিং নেই। Chrome/Edge (ডেস্কটপ বা অ্যান্ড্রয়েড) ব্যবহার করুন।'
       };
     }
     var f = REC.pickFormat();
+    var codec = REC.codecOf(f.mime);
+    var container = f.mp4 ? 'MP4' : 'WebM';
+    var text = container + ' ✓ ' + (codec || 'ডিফল্ট');
+    var detail;
     if (f.mp4) {
-      return {
-        ok: true,
-        mp4: true,
-        text: '✅ MP4 এক্সপোর্ট সম্ভব',
-        detail: 'ডাউনলোড হবে .mp4 ফাইল (H.264)।'
-      };
+      detail = 'ডাউনলোড হবে .mp4 ফাইল — ভিডিও ' + (codec || 'H.264') + '।' + (f.mime ? ' (' + f.mime + ')' : '');
+    } else {
+      detail =
+        'এই ব্রাউজারে MP4 রেকর্ডিং নেই, তাই .webm ফাইল ডাউনলোড হবে (ভিডিও ' +
+        (codec || 'VP8/VP9') +
+        ')। ইউটিউব WebM নেয়; MP4 চাইলে dukto/ffmpeg দিয়ে রূপান্তর করা যায়।';
     }
-    return {
-      ok: true,
-      mp4: false,
-      text: '⚠️ WebM হবে',
-      detail: 'এই ব্রাউজারে MP4 রেকর্ডিং নেই, তাই .webm ফাইল ডাউনলোড হবে। ইউটিউব WebM নেয়, দরকার হলে পরে MP4-এ রূপান্তর করা যাবে।'
-    };
+    return { ok: true, mp4: !!f.mp4, codec: codec || 'ডিফল্ট', text: text, detail: detail };
   };
 
   /**

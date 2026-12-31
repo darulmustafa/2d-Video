@@ -1,6 +1,6 @@
 /*!
- * controls.js — ভয়েস প্যানেল ও রেকর্ডিং প্যানেলের বাইন্ডিং
- * app.js থেকে সরানো হয়েছে যাতে দুটো ফাইলই ছোট ও পড়ার মতো থাকে।
+ * controls.js — ভয়েস (মাইক/আপলোড), ভলিউম, সময়ের মিল আর রেকর্ডিং প্যানেলের বাইন্ডিং
+ * TTS প্যানেল আলাদা ফাইলে: controls-tts.js
  * এখানে কোনো অ্যাপ-স্টেট নেই — যা দরকার callback দিয়ে নেওয়া হয়।
  */
 (function (global) {
@@ -14,6 +14,13 @@
   var el = {};
   var recording = null;
   var micRecording = false;
+  var micTimer = 0;
+  var micStartedAt = 0;
+  var micRaf = 0;
+  var micAnalyser = null;
+  var micData = null;
+
+  var VOLUME_KEY = 'cartoon-studio-volume-v1';
 
   function toast(message, kind) {
     if (ctx.toast) ctx.toast(message, kind);
@@ -33,6 +40,7 @@
     bindRecording();
     updateVoiceUI();
     updateFormatBadge();
+    bindVolume();
   };
 
   /* -------------------------------------------------------------- রেকর্ডিং --- */
@@ -42,6 +50,7 @@
     el.formatBadge.textContent = info.text;
     el.formatBadge.className = 'badge ' + (info.mp4 ? '' : 'warn');
     el.formatBadge.title = info.detail;
+    el.formatBadge.setAttribute('aria-label', 'রেকর্ডিং ফরম্যাট: ' + info.detail);
     el.recordBtn.disabled = !info.ok;
   }
 
@@ -126,6 +135,36 @@
 
   /* ----------------------------------------------------------------- ভয়েস --- */
 
+  /** অডিও ও ভিডিওর দৈর্ঘ্য না মিললে আগেই সৎ সতর্কতা */
+  function updateDurationNote() {
+    var note = el.durationNote;
+    if (!note) return;
+    var has = CS.audio.hasAudio();
+    var voiceDur = CS.audio.getDuration();
+    var tl = ctx.getTimeline ? ctx.getTimeline() : null;
+    var videoDur = tl ? tl.duration : 0;
+    if (!has || !voiceDur || !videoDur) {
+      note.hidden = true;
+      note.className = 'mini-hint duration-note';
+      return;
+    }
+    var diff = videoDur - voiceDur;
+    var big = Math.abs(diff) > Math.max(1, videoDur * 0.1);
+    note.hidden = false;
+    note.className = 'mini-hint duration-note' + (big ? ' warn' : '');
+    if (diff > 0.5) {
+      note.textContent =
+        'আপনার ভয়েস ' + U.clock(voiceDur) + ', ভিডিও ' + U.clock(videoDur) +
+        ' — শেষ ' + U.clock(diff) + ' নীরব থাকবে।';
+    } else if (diff < -0.5) {
+      note.textContent =
+        'ভয়েস ' + U.clock(voiceDur) + ', ভিডিও ' + U.clock(videoDur) +
+        ' — শেষ ' + U.clock(-diff) + ' কেটে যাবে।';
+    } else {
+      note.textContent = 'ভয়েসের দৈর্ঘ্য ভিডিওর সাথে মিলে গেছে (' + U.clock(videoDur) + ')।';
+    }
+  }
+
   function updateVoiceUI() {
     var has = CS.audio.hasAudio();
     el.voiceState.textContent = has ? 'ভয়েস: ' + CS.audio.getName() : 'ভয়েস নেই';
@@ -134,10 +173,113 @@
     el.voiceInfo.textContent = has
       ? 'ভয়েস লোড হয়েছে' + (d ? ' (' + U.secondsBn(d) + ')' : '') + '। ঠোঁট এখন অডিওর সাথে নড়বে।'
       : 'ভয়েস দিলে ঠোঁট অডিওর সাথে নড়বে। ভয়েস ভিডিওর চেয়ে ছোট হলে শেষে নীরব থাকবে, বড় হলে কেটে যাবে।';
+    updateDurationNote();
+    if (CS.controlsTts && CS.controlsTts.refresh) CS.controlsTts.refresh();
+  }
+
+  /* ---------------------------------------------------------------- ভলিউম --- */
+
+  function volumeStored() {
+    try {
+      var raw = global.localStorage && global.localStorage.getItem(VOLUME_KEY);
+      var n = raw == null ? 100 : Number(raw);
+      return isFinite(n) ? Math.max(0, Math.min(150, n)) : 100;
+    } catch (e) {
+      return 100;
+    }
+  }
+
+  function applyVolume(pct) {
+    CS.audio.setVolume(pct / 100);
+    if (el.volumeVal) el.volumeVal.textContent = U.bn(Math.round(pct)) + '%';
+    if (el.volumeRange) {
+      el.volumeRange.value = String(pct);
+      el.volumeRange.style.setProperty('--fill', (pct / 1.5).toFixed(1) + '%');
+    }
+    try {
+      if (global.localStorage) global.localStorage.setItem(VOLUME_KEY, String(pct));
+    } catch (e) {
+      /* কোটা ভরে গেলে চুপচাপ */
+    }
+  }
+
+  function bindVolume() {
+    if (!el.volumeRange) return;
+    var pct = volumeStored();
+    applyVolume(pct);
+    el.volumeRange.addEventListener('input', function () {
+      applyVolume(Number(el.volumeRange.value));
+    });
+  }
+
+  /* ------------------------------------------------- মাইক রেকর্ডিং ইন্ডিকেটর --- */
+
+  function stopMicMeter() {
+    if (micTimer) {
+      clearInterval(micTimer);
+      micTimer = 0;
+    }
+    if (micRaf) {
+      cancelAnimationFrame(micRaf);
+      micRaf = 0;
+    }
+    micAnalyser = null;
+    if (el.micMeter) el.micMeter.hidden = true;
+  }
+
+  function drawMicWave() {
+    var canvas = el.micWave;
+    if (!canvas || !micAnalyser || !micData) return;
+    var ctx2 = canvas.getContext('2d');
+    var W = canvas.width;
+    var H = canvas.height;
+    micAnalyser.getByteTimeDomainData(micData);
+    ctx2.clearRect(0, 0, W, H);
+    ctx2.strokeStyle = '#4ade80';
+    ctx2.lineWidth = 2;
+    ctx2.beginPath();
+    for (var i = 0; i < micData.length; i++) {
+      var x = (i / (micData.length - 1)) * W;
+      var y = (micData[i] / 255) * H;
+      if (i === 0) ctx2.moveTo(x, y);
+      else ctx2.lineTo(x, y);
+    }
+    ctx2.stroke();
+  }
+
+  function startMicMeter() {
+    if (!el.micMeter) return;
+    el.micMeter.hidden = false;
+    micStartedAt = U.now();
+    if (el.micTime) el.micTime.textContent = '০:০০';
+    if (el.micWave) {
+      el.micWave.width = Math.max(80, el.micWave.clientWidth || 160);
+    }
+    micTimer = setInterval(function () {
+      if (el.micTime) el.micTime.textContent = U.clock((U.now() - micStartedAt) / 1000);
+    }, 200);
+
+    var stream = CS.audio.getMicStream && CS.audio.getMicStream();
+    var actx = CS.audio.ensureContext();
+    if (stream && actx && actx.createAnalyser) {
+      try {
+        micAnalyser = actx.createAnalyser();
+        micAnalyser.fftSize = 512;
+        micData = new Uint8Array(micAnalyser.fftSize);
+        actx.createMediaStreamSource(stream).connect(micAnalyser);
+      } catch (e) {
+        micAnalyser = null;
+      }
+    }
+    (function loop() {
+      if (!micRecording) return;
+      drawMicWave();
+      micRaf = requestAnimationFrame(loop);
+    })();
   }
 
   function bindVoice() {
-    el.micBtn.addEventListener('click', function () {
+    function startMic() {
       if (micRecording) return;
       CS.audio.unlock();
       CS.audio.startMic().then(
@@ -146,13 +288,24 @@
           el.micBtn.disabled = true;
           el.micStopBtn.disabled = false;
           el.voiceState.textContent = 'রেকর্ডিং চলছে…';
+          el.voiceState.classList.add('rec');
+          setStatus('ভয়েস রেকর্ডিং চলছে');
+          startMicMeter();
           toast('রেকর্ডিং চলছে — বলা শেষ হলে "থামান" চাপুন।');
         },
         function (err) {
           toast(err.message || 'মাইক চালু করা যায়নি।', 'err');
         }
       );
-    });
+    }
+
+    // প্যানেলে দুই জায়গায় মাইক বাটন আছে — দুটোই একই কাজ করে
+    var micBtns = document.querySelectorAll('.js-mic');
+    for (var i = 0; i < micBtns.length; i++) {
+      if (micBtns[i] === el.micBtn) continue; // নিচে আলাদা বাঁধা আছে
+      micBtns[i].addEventListener('click', startMic);
+    }
+    el.micBtn.addEventListener('click', startMic);
 
     el.micStopBtn.addEventListener('click', function () {
       if (!micRecording) return;
@@ -162,15 +315,20 @@
         .then(function (blob) {
           micRecording = false;
           el.micBtn.disabled = false;
+          el.voiceState.classList.remove('rec');
+          stopMicMeter();
           return CS.audio.loadBlob(blob, 'মাইক রেকর্ডিং');
         })
         .then(function (info) {
           updateVoiceUI();
+          setStatus('ভয়েস রেকর্ড হয়েছে');
           toast('ভয়েস রেকর্ড হয়েছে (' + U.secondsBn(info.duration) + ')', 'ok');
         })
         .catch(function (err) {
           micRecording = false;
           el.micBtn.disabled = false;
+          el.voiceState.classList.remove('rec');
+          stopMicMeter();
           toast(err.message || 'ভয়েস সেভ করা যায়নি।', 'err');
         });
     });
@@ -191,23 +349,6 @@
       el.audioFile.value = '';
     });
 
-    el.ttsBtn.addEventListener('click', function () {
-      if (!CS.audio.ttsSupported()) {
-        toast('এই ব্রাউজারে TTS নেই।', 'err');
-        return;
-      }
-      var sample = 'আসসালামু আলাইকুম, এটি শুধু প্রিভিউ।';
-      var timeline = ctx.getTimeline ? ctx.getTimeline() : null;
-      if (timeline && timeline.lines.length) {
-        var spoken = timeline.lines.filter(function (l) {
-          return !l.narration;
-        })[0];
-        if (spoken) sample = spoken.text;
-      }
-      CS.audio.speakPreview(sample);
-      toast('TTS প্রিভিউ বাজছে — এক্সপোর্ট করা ভিডিওতে এই ভয়েস আসবে না।');
-    });
-
     el.voiceClearBtn.addEventListener('click', function () {
       CS.audio.removeVoice();
       updateVoiceUI();
@@ -217,4 +358,6 @@
 
   C.updateVoiceUI = updateVoiceUI;
   C.updateFormatBadge = updateFormatBadge;
+  C.updateDurationNote = updateDurationNote;
+  C.applyVolume = applyVolume;
 })(typeof window !== 'undefined' ? window : globalThis);

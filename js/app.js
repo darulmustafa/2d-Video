@@ -108,9 +108,16 @@
     });
 
     rebuildChars();
-    UI.buildTimelineList(el.timelineList, parsed, function (sec) {
-      CS.player.seek(sec);
-    });
+    UI.buildTimelineList(
+      el.timelineList,
+      parsed,
+      function (sec) {
+        CS.player.seek(sec);
+      },
+      function (index) {
+        if (CS.controlsTts && CS.controlsTts.speakLine) CS.controlsTts.speakLine(index);
+      }
+    );
     UI.buildCharCards({
       container: el.charList,
       names: parsed.characters,
@@ -133,6 +140,7 @@
       toast('টাইমলাইন তৈরি হয়েছে — ' + U.bn(parsed.lines.length) + ' লাইন, ' + U.clock(parsed.duration), 'ok');
     }
     if (parsed.warnings.length) toast(parsed.warnings[0].text, 'err');
+    if (CS.controls.updateDurationNote) CS.controls.updateDurationNote();
     scheduleSave();
   }
 
@@ -290,6 +298,20 @@
       micStopBtn: $('micStopBtn'),
       audioFile: $('audioFile'),
       ttsBtn: $('ttsBtn'),
+      ttsStopBtn: $('ttsStopBtn'),
+      ttsRefreshBtn: $('ttsRefreshBtn'),
+      ttsVoiceSelect: $('ttsVoiceSelect'),
+      ttsRate: $('ttsRate'),
+      ttsPitch: $('ttsPitch'),
+      ttsRateVal: $('ttsRateVal'),
+      ttsPitchVal: $('ttsPitchVal'),
+      ttsStatus: $('ttsStatus'),
+      volumeRange: $('volumeRange'),
+      volumeVal: $('volumeVal'),
+      durationNote: $('durationNote'),
+      micMeter: $('micMeter'),
+      micTime: $('micTime'),
+      micWave: $('micWave'),
       voiceClearBtn: $('voiceClearBtn'),
       voiceState: $('voiceState'),
       voiceInfo: $('voiceInfo'),
@@ -348,6 +370,14 @@
       getProject: function () { return state.project; }
     });
     CS.controls.bind();
+
+    CS.controlsTts.init({
+      el: el,
+      toast: toast,
+      setStatus: setStatus,
+      getTimeline: function () { return state.timeline; }
+    });
+    CS.controlsTts.bind();
     CS.renderer.renderFrame(0);
 
     if (!ST.available()) el.saveState.textContent = 'সেভ বন্ধ (ব্রাউজার)';
