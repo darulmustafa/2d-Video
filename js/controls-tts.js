@@ -20,7 +20,7 @@
   var REASON_TEXT = {
     'not-supported': 'এই ব্রাউজারে TTS নেই — Chrome/Edge ব্যবহার করুন, অথবা নিচে গলা রেকর্ড করুন।',
     'no-bangla-voice': 'এই কম্পিউটারে কোনো বাংলা ভয়েস ইনস্টল নেই। নিচের “বাংলা ভয়েস নেই?” অংশ দেখুন, অথবা গলা রেকর্ড করুন।',
-    blocked: 'ব্রাউজার ভয়েস চালাতে দিল না (অনুমতি/অটোপ্লে নियम)। বাটনে আবার চাপুন, অথবা গলা রেকর্ড করুন।',
+    blocked: 'ব্রাউজার ভয়েস চালাতে দিল না (অনুমতি/অটোপ্লে নিয়ম)। বাটনে আবার চাপুন, অথবা গলা রেকর্ড করুন।',
     empty: 'শোনানোর মতো কোনো লেখা নেই — আগে স্ক্রিপ্ট লিখুন।'
   };
 
@@ -38,10 +38,10 @@
     el.ttsStatus.className = 'tts-status' + (kind ? ' ' + kind : '');
   }
 
-  /** ভয়েসের তালিকা আবার পড়ে ড্রপডাউন ভরে */
+  /** ভয়েসের তালিকা আবার পড়ে ড্রপডাউন ভরে — বাংলা আগে, বাকিরা ফলব্যাক */
   function fillVoices() {
     var select = el.ttsVoiceSelect;
-    if (!select) return { voices: [], hasBangla: false };
+    if (!select) return { voices: [], others: [], hasBangla: false };
     var info = CS.audio.voiceList();
     select.innerHTML = '';
     if (!CS.audio.ttsSupported()) {
@@ -50,38 +50,72 @@
       opt0.textContent = 'TTS সমর্থিত নয়';
       select.appendChild(opt0);
       select.disabled = true;
-      el.ttsBtn.disabled = true;
+      if (el.ttsBtn) el.ttsBtn.disabled = true;
       setNote(REASON_TEXT['not-supported'], 'err');
       return info;
     }
     select.disabled = false;
-    el.ttsBtn.disabled = false;
-    if (!info.hasBangla) {
-      var opt1 = document.createElement('option');
-      opt1.value = '';
-      opt1.textContent = 'কোনো বাংলা ভয়েস পাওয়া যায়নি';
-      select.appendChild(opt1);
-      setNote(REASON_TEXT['no-bangla-voice'], 'warn');
-      return info;
+    if (el.ttsBtn) el.ttsBtn.disabled = false;
+
+    function addGroup(label, list) {
+      if (!list.length) return;
+      var group = document.createElement('optgroup');
+      group.label = label;
+      list.forEach(function (v) {
+        var opt = document.createElement('option');
+        opt.value = v.uri;
+        opt.textContent = v.name + ' (' + v.lang + ')' + (v.demo ? ' · ডেমো' : '');
+        group.appendChild(opt);
+      });
+      select.appendChild(group);
     }
+
+    addGroup('বাংলা ভয়েস', info.voices);
+    addGroup('অন্যান্য ভয়েস (ফলব্যাক)', info.others);
+
     var prefs = CS.audio.getTtsPrefs();
-    var chosen = false;
-    info.voices.forEach(function (v) {
-      var opt = document.createElement('option');
-      opt.value = v.uri;
-      opt.textContent = v.name + ' (' + v.lang + ')' + (v.demo ? ' · ডেমো' : '');
-      if (v.uri === prefs.voiceURI) chosen = true;
-      select.appendChild(opt);
-    });
+    var flat = info.voices.concat(info.others);
+    var chosen = null;
+    for (var i = 0; i < flat.length; i++) if (flat[i].uri === prefs.voiceURI) chosen = flat[i];
     if (chosen) {
       select.value = prefs.voiceURI;
-    } else {
-      select.value = info.voices[0].uri;
+    } else if (flat.length) {
+      select.value = flat[0].uri;
       CS.audio.setTtsPrefs({ voiceURI: select.value });
     }
-    setNote('ভয়েস প্রস্তুত: ' + select.options[select.selectedIndex].textContent + ' — শুধু প্রিভিউ, ভিডিওতে আসবে না।', 'ok');
+
+    if (!info.hasBangla && flat.length) {
+      setNote('এই কম্পিউটারে বাংলা ভয়েস নেই — নিচের তালিকা থেকে অন্য ভয়েস বেছে নিন, বাংলা লেখা তাতে কিছুটা ভিন্ন শোনাবে।', 'warn');
+    } else if (!flat.length) {
+      setNote(REASON_TEXT['no-bangla-voice'], 'warn');
+      select.disabled = true;
+    } else {
+      var sel = select.options[select.selectedIndex];
+      setNote('ভয়েস প্রস্তুত: ' + (sel ? sel.textContent : '—') + ' — শুধু প্রিভিউ, ভিডিওতে আসবে না।', 'ok');
+    }
+    syncAutoVoiceUI();
     return info;
   }
+
+  /** অটো ভয়েসের দুই চেকবক্স (প্রিভিউ ও TTS প্যানেল) একসাথে */
+  function syncAutoVoiceUI() {
+    var on = CS.audio.autoVoiceOn();
+    if (el.ttsAutoVoice) el.ttsAutoVoice.checked = on;
+    if (el.autoVoiceToggle) el.autoVoiceToggle.checked = on;
+    if (el.ttsAutoNote) {
+      el.ttsAutoNote.textContent = on
+        ? 'চালু: ▶️ চাপলে প্রতিটি লাইন নিজে থেকে বলা হবে (শুধু প্রিভিউ)।'
+        : 'বন্ধ: প্লে করলে ভয়েস শোনা যাবে না।';
+    }
+  }
+
+  /** বাইরে থেকে (প্রিভিউ টগল) অটো ভয়েস বদলানোর এক জায়গা */
+  T.setAutoVoice = function (on, silent) {
+    CS.audio.setAutoVoice(on);
+    if (!on) CS.audio.stopSpeaking();
+    syncAutoVoiceUI();
+    if (!silent) toast(on ? 'অটো ভয়েস চালু হয়েছে।' : 'অটো ভয়েস বন্ধ হয়েছে।', on ? 'ok' : '');
+  };
 
   function currentVoiceURI() {
     return el.ttsVoiceSelect ? el.ttsVoiceSelect.value : '';
@@ -114,8 +148,8 @@
     }
   }
 
-  /** একটি লেখা শোনানো — UI অবস্থা সহ */
-  function speakText(text, label) {
+  /** একটি লেখা শোনানো — UI অবস্থা সহ (char দিলে সেই চরিত্রের কণ্ঠে) */
+  function speakText(text, label, ch) {
     clearSpeakingTimer();
     var sample = String(text || '').trim();
     if (!sample) {
@@ -125,7 +159,7 @@
       return false;
     }
     lastSpoken = sample;
-    var res = CS.audio.speak(sample, {
+    var opts = {
       voiceURI: currentVoiceURI(),
       rate: el.ttsRate ? Number(el.ttsRate.value) : undefined,
       pitch: el.ttsPitch ? Number(el.ttsPitch.value) : undefined,
@@ -138,7 +172,8 @@
         setBusy(false);
         setNote(REASON_TEXT.blocked, 'err');
       }
-    });
+    };
+    var res = ch && CS.audio.speakCharacter ? CS.audio.speakCharacter(sample, ch, opts) : CS.audio.speak(sample, opts);
 
     if (!res || !res.ok) {
       var reason = (res && res.reason) || 'blocked';
@@ -149,7 +184,8 @@
     }
 
     setBusy(true, 'TTS প্রিভিউ বাজছে — এক্সপোর্ট করা ভিডিওতে এই ভয়েস আসবে না।');
-    setNote('বলছে: ' + res.voice + ' · “' + sample.slice(0, 42) + (sample.length > 42 ? '…' : '') + '”', 'ok');
+    var styleNote = res.style && CS.STYLES[res.style] ? ' · ' + CS.STYLES[res.style].label + ' কণ্ঠ' : '';
+    setNote('বলছে: ' + res.voice + styleNote + ' · “' + sample.slice(0, 38) + (sample.length > 38 ? '…' : '') + '”', 'ok');
     // অনুমতি না থাকলে অনেক ব্রাউজারে কোনো ইভেন্টই আসে না — নিজে থেকে ছেড়ে দিই
     speakingTimer = setTimeout(function () {
       if (!CS.audio.isSpeaking()) setBusy(false);
@@ -165,8 +201,9 @@
       return false;
     }
     var line = tl.lines[index];
-    var text = (line.speaker ? line.speaker + ': ' : '') + line.text;
-    return speakText(text, 'লাইন ' + U.bn(index + 1) + ' শোনানো হচ্ছে');
+    var ch = line.speaker && ctx.getChar ? ctx.getChar(line.speaker) : null;
+    var text = line.text;
+    return speakText(text, 'লাইন ' + U.bn(index + 1) + ' শোনানো হচ্ছে', ch);
   };
 
   /** পুরো স্ক্রিপ্টের প্রথম সংলাপ (বা নির্দিষ্ট লেখা) শোনাও */
@@ -198,6 +235,12 @@
   };
 
   function bindControls() {
+    [el.ttsAutoVoice, el.autoVoiceToggle].forEach(function (box) {
+      if (!box) return;
+      box.addEventListener('change', function () {
+        T.setAutoVoice(!!box.checked);
+      });
+    });
     if (el.ttsBtn) el.ttsBtn.addEventListener('click', function () {
       // ডাবল-ট্যাপে কিউ জমবে না — audio.js নিজেই আগেরটা cancel করে
       T.speakSample();
@@ -259,5 +302,6 @@
       });
     }
     setBusy(false);
+    syncAutoVoiceUI();
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -21,14 +21,15 @@
     return has() && !!global.Mp4Muxer.ArrayBufferTarget;
   };
 
-  W.canEncodeAvc = function () {
+  /** নির্বাচিত রেজোলিউশন ও fps দিয়েই যাচাই — হার্ডকোড করা মাপ নয় */
+  W.canEncodeAvc = function (width, height, fps) {
     if (!W.supported() || !global.VideoEncoder.isConfigSupported) return Promise.resolve(false);
     return global.VideoEncoder.isConfigSupported({
       codec: 'avc1.42001f',
-      width: 1080,
-      height: 1920,
+      width: Math.max(2, Math.round(width || 1080)),
+      height: Math.max(2, Math.round(height || 1920)),
       bitrate: CS.VIDEO_BITRATE,
-      framerate: 30
+      framerate: fps || CS.DEFAULT_FPS || 30
     })
       .then(function (res) {
         return !!(res && res.supported);
@@ -64,6 +65,7 @@
 
   /**
    * @param {Object} o { canvas, fps, duration, onProgress(t,total), onDone(result), onError(err) }
+   * অডিও: ভয়েস + মিউজিক একসাথে মিশিয়ে AAC-তে যায় (তাই এক্সপোর্টেও মিউজিক শোনা যায়)।
    * @returns {{cancel:Function}}
    */
   W.exportMp4 = function (o) {
@@ -85,31 +87,79 @@
     var width = canvas.width;
     var height = canvas.height;
 
-    async function prepareAudio(muxerOpts) {
-      if (!CS.audio || !CS.audio.hasAudio || !CS.audio.hasAudio()) return null;
-      var blob = CS.audio.getBlob && CS.audio.getBlob();
+    /** ব্লব → ডিকোড করা AudioBuffer (ব্যর্থ হলে null) */
+    async function decodeBlob(actx, blob) {
       if (!blob) return null;
-      var actx = CS.audio.ensureContext && CS.audio.ensureContext();
-      if (!actx || !actx.decodeAudioData) return null;
-      var buffer;
       try {
         var raw = await blob.arrayBuffer();
-        buffer = await actx.decodeAudioData(raw.slice(0));
+        return await actx.decodeAudioData(raw.slice(0));
       } catch (e) {
         return null;
       }
-      var channels = Math.min(2, buffer.numberOfChannels || 1);
-      var ok = await aacSupport(buffer.sampleRate, channels);
+    }
+
+    /**
+     * ভয়েস + ব্যাকগ্রাউন্ড মিউজিক মিশিয়ে একটাই অডিও তৈরি করে।
+     * ভয়েস থাকলে মিউজিক ডাকে (ভলিউমের ৩৫%-এ), না থাকলে পূর্ণ ভলিউমে লুপ।
+     */
+    async function prepareAudio(muxerOpts) {
+      if (!CS.audio) return null;
+      var voiceBlob = CS.audio.getBlob ? CS.audio.getBlob() : null;
+      var musicBlob = CS.audio.getMusicBlob ? CS.audio.getMusicBlob() : null;
+      if (!voiceBlob && !musicBlob) return null;
+      var actx = CS.audio.ensureContext && CS.audio.ensureContext();
+      if (!actx || !actx.decodeAudioData) return null;
+
+      var voice = await decodeBlob(actx, voiceBlob);
+      var music = await decodeBlob(actx, musicBlob);
+      if (!voice && !music) return null;
+
+      var sampleRate = (voice || music).sampleRate;
+      var channels = Math.min(2, Math.max(voice ? voice.numberOfChannels : 1, music ? music.numberOfChannels : 1));
+      var ok = await aacSupport(sampleRate, channels);
       if (!ok) return null;
-      muxerOpts.audio = { codec: 'aac', numberOfChannels: channels, sampleRate: buffer.sampleRate };
-      return { buffer: buffer, channels: channels };
+
+      var total = Math.round(duration * sampleRate);
+      if (total < 1) total = voice ? voice.length : music.length;
+
+      var musicVol = CS.audio.getMusicVolume ? CS.audio.getMusicVolume() : 0.3;
+      var musicGain = voice ? musicVol * 0.35 : musicVol;
+
+      var chans = [];
+      for (var c = 0; c < channels; c++) chans.push(new Float32Array(total));
+      var i;
+      if (voice) {
+        for (c = 0; c < channels; c++) {
+          var src = voice.getChannelData(Math.min(c, voice.numberOfChannels - 1));
+          var n = Math.min(total, src.length);
+          for (i = 0; i < n; i++) chans[c][i] += src[i];
+        }
+      }
+      if (music) {
+        var mLen = music.length;
+        for (c = 0; c < channels; c++) {
+          var ms = music.getChannelData(Math.min(c, music.numberOfChannels - 1));
+          for (i = 0; i < total; i++) chans[c][i] += ms[i % mLen] * musicGain;
+        }
+      }
+      // ক্লিপিং এড়াতে নরম সীমা
+      for (c = 0; c < channels; c++) {
+        var arr = chans[c];
+        for (i = 0; i < total; i++) {
+          var v = arr[i];
+          arr[i] = v > 0.98 ? 0.98 : v < -0.98 ? -0.98 : v;
+        }
+      }
+
+      muxerOpts.audio = { codec: 'aac', numberOfChannels: channels, sampleRate: sampleRate };
+      return { chans: chans, channels: channels, sampleRate: sampleRate, voice: !!voice, music: !!music };
     }
 
     async function encodeAudioTrack(muxer, audioInfo) {
       if (!audioInfo) return false;
-      var buffer = audioInfo.buffer;
       var channels = audioInfo.channels;
-      var sampleRate = buffer.sampleRate;
+      var sampleRate = audioInfo.sampleRate;
+      var chans = audioInfo.chans;
       var encoder = new global.AudioEncoder({
         output: function (chunk, meta) {
           muxer.addAudioChunk(chunk, meta);
@@ -117,10 +167,8 @@
         error: function () {}
       });
       encoder.configure({ codec: 'mp4a.40.2', sampleRate: sampleRate, numberOfChannels: channels, bitrate: 128000 });
-      var frames = buffer.length;
+      var frames = chans[0].length;
       var chunk = 1024;
-      var chans = [];
-      for (var c = 0; c < channels; c++) chans.push(buffer.getChannelData(c));
       for (var i = 0; i < frames; i += chunk) {
         if (canceled) break;
         var n = Math.min(chunk, frames - i);
@@ -216,6 +264,8 @@
         frameRatio: 1,
         duration: duration,
         audio: withAudio,
+        audioVoice: !!(audioInfo && audioInfo.voice),
+        audioMusic: !!(audioInfo && audioInfo.music),
         canceled: false
       });
     }

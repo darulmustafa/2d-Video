@@ -5,8 +5,8 @@
  * চেহারা নামের হ্যাশ থেকে নির্ধারিত হয় — একই নামে সবসময় একই চেহারা,
  * তাই প্রিভিউ আর এক্সপোর্ট হুবহু এক।
  *
- * অঙ্গপ্রত্যঙ্গ আঁকা হয় characters-draw.js-এ (CS.charDraw)।
- * এখানে: ধরন অনুমান, রং নির্বাচন, চরিত্রের ম্যাপ আর পুরো চরিত্র আঁকার সমন্বয়।
+ * অঙ্গপ্রত্যঙ্গ: characters-body.js (CS.charBody), মুখ: characters-draw.js (CS.charDraw)।
+ * এখানে: ধরন অনুমান, রং নির্বাচন, পোজ মিলিয়ে পুরো চরিত্র আঁকা, কণ্ঠের বৈশিষ্ট্য।
  */
 (function (global) {
   'use strict';
@@ -76,79 +76,111 @@
     return map;
   };
 
+  /* --------------------------------------------------- কণ্ঠের পিচ ও গতি --- */
+
+  /**
+   * ধরন অনুযায়ী TTS পিচ/গতির গুণিতক, সাথে নামের হ্যাশ থেকে সামান্য ভিন্নতা।
+   * ব্যবহারকারীর বেস পিচ/গতি এর উপর গুণ হয়ে প্রয়োগ হয় (audio-tts.js)।
+   */
+  C.voiceParams = function (ch) {
+    if (!ch) return { pitch: 1, rate: 1 };
+    var base = (CS.TTS_STYLE && CS.TTS_STYLE[ch.style]) || { pitch: 1, rate: 1 };
+    var jitter = ((ch.seed % 13) - 6) * 0.012; // ±০.০৭২
+    return {
+      pitch: U.clamp(base.pitch + jitter, 0.5, 1.9),
+      rate: U.clamp(base.rate + jitter * 0.5, 0.6, 1.5)
+    };
+  };
+
   /* ---------------------------------------------------------------- আঁকা --- */
 
   /**
    * ch — C.get() এর ফল
-   * opts — { x, y, height, time, talking, mouthOpen, alpha, flip }
+   * opts — { x, y, height, time, talking, mouthOpen, alpha, flip,
+   *          action, progress, emotion, gaze }
    * x, y হলো পায়ের মাঝখান ও মাটির রেখা।
    */
   C.drawCharacter = function (ctx, ch, opts) {
-    if (!ch) return;
     var D = CS.charDraw;
-    if (!D) return;
+    var B = CS.charBody;
+    if (!ch || !D || !B) return;
     var o = opts || {};
     var height = o.height || 700;
     var time = o.time || 0;
     var talking = !!o.talking;
     var open = U.clamp(o.mouthOpen == null ? 0 : o.mouthOpen, 0, 1);
     var alpha = o.alpha == null ? 1 : o.alpha;
+    var emotion = o.emotion || 'neutral';
+    var action = o.action || 'idle';
+    var gaze = o.gaze == null ? 0 : o.gaze;
     var scale = height / D.H;
 
-    // আইডল ববিং — কথা বললে একটু বেশি
-    var bob = Math.sin(time * 1.7 + (ch.seed % 100) * 0.06) * (talking ? 9 : 5);
+    var pose = B.pose(ch, {
+      action: action,
+      progress: o.progress,
+      time: time,
+      talking: talking,
+      emotion: emotion
+    });
 
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(o.x || 0, o.y || 0);
+
+    // ছায়া সবসময় মাটিতে (শরীর দোলে না)
+    ctx.save();
+    ctx.scale(scale, scale);
+    B.shadow(ctx, pose);
+    B.dust(ctx, pose, time);
+    ctx.restore();
+
     if (o.flip) ctx.scale(-1, 1);
     ctx.scale(scale, scale);
 
-    // মাটিতে ছায়া
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    U.ellipse(ctx, 0, -6, 150, 26);
-    ctx.fill();
-
-    // শরীর দুলছে
-    ctx.translate(0, bob);
+    // শরীর ও মাথা একসাথে দোলে/নামে
+    ctx.translate(0, pose.lift - pose.bob + pose.sit * 128 - pose.jumpPx);
 
     D.hairBack(ctx, ch);
-    D.legs(ctx, ch, time, talking);
-    D.torso(ctx, ch);
-    D.arms(ctx, ch, time, talking);
+    B.legs(ctx, ch, pose);
+    B.torso(ctx, ch, pose);
+    B.arms(ctx, ch, pose);
+    B.neck(ctx, ch);
 
-    // গলা
-    ctx.fillStyle = U.darken(ch.skin, -0.12);
-    U.rr(ctx, -34, -720, 68, 70, 16);
-    ctx.fill();
-
-    // মাথা ও কান
-    ctx.fillStyle = ch.skin;
-    U.circle(ctx, 0, D.HEAD_Y, D.HEAD_R);
-    ctx.fill();
-    ctx.fillStyle = U.darken(ch.skin, -0.08);
-    for (var side = -1; side <= 1; side += 2) {
-      U.ellipse(ctx, side * (D.HEAD_R - 4), D.HEAD_Y + 16, 18, 26);
-      ctx.fill();
+    // মাথা ও মুখ
+    ctx.save();
+    ctx.translate(0, pose.headY || 0);
+    if (pose.headTilt) {
+      ctx.translate(0, D.HEAD_Y);
+      ctx.rotate(pose.headTilt);
+      ctx.translate(0, -D.HEAD_Y);
     }
-
-    // চুল, দাড়ি, মুখ
-    // চোখ-মুখ আগে, দাড়ি তার পরে, ঠোঁট সবার উপরে — যাতে লিপ-সিঙ্ক দেখা যায়
+    D.head(ctx, ch);
     D.hairFront(ctx, ch);
-    D.eyes(ctx, ch, time, talking);
-    D.brows(ctx, ch, talking);
+    D.eyes(ctx, ch, time, talking, emotion, gaze);
+    D.brows(ctx, ch, talking, emotion);
     D.nose(ctx, ch);
     D.beard(ctx, ch);
-    D.mouth(ctx, talking ? D.mouthLevel(open || 0.35) : D.mouthLevel(open), talking, time);
+    D.mouth(ctx, talking ? D.mouthLevel(open || 0.35) : D.mouthLevel(open), talking, time, emotion);
     D.glasses(ctx, ch);
+    D.blush(ctx, ch, emotion);
+    ctx.restore();
 
-    // গালের লালচে ভাব
-    ctx.fillStyle = 'rgba(255,130,130,0.22)';
-    for (var s2 = -1; s2 <= 1; s2 += 2) {
-      U.ellipse(ctx, s2 * (D.EYE_X + 42), D.EYE_Y + 42, 20, 13);
-      ctx.fill();
-    }
+    ctx.restore();
+  };
 
+  /** বক্তাকে আলাদা করার হালকা রিম-গ্লো (মাথার পেছনে) */
+  C.drawSpeakerGlow = function (ctx, ch, opts) {
+    var o = opts || {};
+    var D = CS.charDraw;
+    if (!D) return;
+    var scale = (o.height || 700) / D.H;
+    ctx.save();
+    ctx.globalAlpha = (o.alpha == null ? 1 : o.alpha) * 0.35;
+    ctx.translate(o.x || 0, o.y || 0);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = U.glow(ctx, 0, D.HEAD_Y, D.HEAD_R * 1.7, '#ffd79a', 0.55);
+    U.circle(ctx, 0, D.HEAD_Y, D.HEAD_R * 1.7);
+    ctx.fill();
     ctx.restore();
   };
 
@@ -166,7 +198,9 @@
       height: height,
       time: time || 0.6,
       talking: false,
-      mouthOpen: 0
+      mouthOpen: 0,
+      action: 'idle',
+      emotion: 'happy'
     });
   };
 

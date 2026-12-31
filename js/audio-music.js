@@ -52,6 +52,11 @@
     return state.musicName;
   };
 
+  /** মিউজিকের আসল ব্লব — WebCodecs এক্সপোর্টে ভয়েসের সাথে মিশতে লাগে */
+  A.getMusicBlob = function () {
+    return state.musicBlob || null;
+  };
+
   A.loadMusic = function (file) {
     if (!file) return Promise.reject(new Error('কোনো মিউজিক ফাইল বাছা হয়নি।'));
     var ctx = A.ensureContext();
@@ -63,6 +68,7 @@
     el.src = state.musicUrl;
     el.loop = true;
     state.music = el;
+    state.musicBlob = file;
     state.musicName = file.name || 'মিউজিক';
     var gain = ensureMusicGain(ctx);
     try {
@@ -109,6 +115,7 @@
     state.musicSource = null;
     state.musicUrl = null;
     state.musicName = '';
+    state.musicBlob = null;
   };
 
   A.setMusicVolume = function (v) {

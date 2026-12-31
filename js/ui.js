@@ -9,6 +9,19 @@
   var U = CS.utils;
   var UI = (CS.ui = {});
 
+  /** ইমোশন/অ্যাকশনের ছোট চিপ */
+  function tagChip(list, key) {
+    if (!key || !list) return null;
+    var found = null;
+    for (var i = 0; i < list.length; i++) if (list[i].key === key) found = list[i];
+    if (!found) return null;
+    var chip = document.createElement('span');
+    chip.className = 'tl-tag';
+    chip.textContent = found.emoji + ' ' + found.label;
+    chip.title = found.label;
+    return chip;
+  }
+
   function sceneInfo(key) {
     for (var i = 0; i < CS.SCENES.length; i++) if (CS.SCENES[i].key === key) return CS.SCENES[i];
     return CS.SCENES[0];
@@ -79,7 +92,12 @@
       scene.textContent = info.emoji + ' ' + info.label;
       var dur = document.createElement('span');
       dur.textContent = U.secondsBn(line.dur);
+      // ইমোশন/অ্যাকশন চিপ — স্ক্রিপ্টে ট্যাগ না দিলেও কী ধরা পড়েছে দেখা যায়
+      var emotion = tagChip(CS.EMOTIONS, line.emotion);
+      var action = tagChip(CS.ACTIONS, line.action);
       meta.appendChild(scene);
+      if (emotion) meta.appendChild(emotion);
+      if (action && line.action !== 'idle') meta.appendChild(action);
       meta.appendChild(dur);
 
       row.appendChild(idx);

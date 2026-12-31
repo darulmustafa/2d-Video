@@ -2,7 +2,7 @@
  * audio.js — ভয়েস: মাইক রেকর্ড, ফাইল আপলোড, Analyser আর লিপ-সিঙ্ক
  *
  * গ্রাফ: <audio> → MediaElementSource → AnalyserNode → GainNode → (স্পিকার + রেকর্ডিং ট্র্যাক)
- * প্রতি ফ্রেমে ஒবার getByteTimeDomainData ডাকা হয়, আর একই বাফার বারবার ব্যবহার হয়।
+ * প্রতি ফ্রেমে একবার getByteTimeDomainData ডাকা হয়, আর একই বাফার বারবার ব্যবহার হয়।
  * TTS শুধু প্রিভিউ — এক্সপোর্ট করা ভিডিওতে যায় না (UI-তে সেটা লেখা আছে)।
  */
 (function (global) {
@@ -33,6 +33,7 @@
     musicSource: null,
     musicUrl: null,
     musicName: '',
+    musicBlob: null,
     musicVol: 0.3,
     musicTick: 0
   };

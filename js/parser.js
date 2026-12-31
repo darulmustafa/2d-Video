@@ -2,7 +2,7 @@
  * parser.js — স্ক্রিপ্ট পার্সার + টাইমলাইন বিল্ডার
  *
  * ইনপুট ফরম্যাট:
- *   [দৃশ্য: নদীর ঘাট]
+ *   [দৃশ্য: নদীর ঘাট] [ইমোশন: হাসি] [অ্যাকশন: হাঁটা] [দিক: ডান]
  *   রাফি: চলো আজ নদীঘাটে বেড়াতে যাই!
  *   [দৃশ্য: চায়ের দোকান] [আবহাওয়া: বৃষ্টি] [ক্যামেরা: জুম]
  *   মিতু: এক কাপ চা দাও ভাই।
@@ -11,6 +11,7 @@
  *   • `নাম: সংলাপ` = এক লাইন সংলাপ, নাম থেকেই চরিত্র তৈরি হয়।
  *   • নাম ছাড়া লাইন = ন্যারেশন (শুধু দৃশ্য + সাবটাইটেল)।
  *   • `[ট্যাগ: মান]` একই লাইনে বা আলাদা লাইনে চলবে, এবং পরের লাইনগুলোতে কার্যকর থাকে।
+ *   • ইমোশন/অ্যাকশন ট্যাগ না থাকলে সংলাপের শব্দ দেখে নিজে থেকেই বেছে নেওয়া হয়।
  *   • `:` আর বাংলা `：` দুটোই কাজ করে।
  *   • অচেনা মান হলে সবচেয়ে কাছের বৈধ মান ধরা হয় — কখনো ক্র্যাশ নয়।
  */
@@ -24,14 +25,21 @@
   /* -------------------------------------------------------------- ট্যাগের নাম --- */
 
   var TAG_KINDS = {
-    scene: ['দৃশ্য', 'দৃশ্য:', 'scene', 'সিন'],
+    scene: ['দৃশ্য', 'scene', 'সিন'],
     weather: ['আবহাওয়া', 'আবহ', 'weather'],
-    camera: ['ক্যামেরা', 'camera', 'ক্যামেরা:']
+    camera: ['ক্যামেরা', 'camera'],
+    emotion: ['ইমোশন', 'ভাব', 'emotion', 'mood'],
+    action: ['অ্যাকশন', 'কাজ', 'action'],
+    direction: ['দিক', 'direction', 'side']
   };
 
   var DEFAULT_SCENE = CS.SCENES[0].key;
   var DEFAULT_WEATHER = CS.WEATHERS[0].key;
   var DEFAULT_CAMERA = CS.CAMERAS[0].key;
+  var DEFAULT_EMOTION = 'neutral';
+  var DEFAULT_ACTION = 'idle';
+  var DEFAULT_DIRECTION = 'center';
+  var MAX_CAST = 6;
 
   /* ---------------------------------------------------------------- ফাজি --- */
 
@@ -43,6 +51,9 @@
       .trim()
       .toLowerCase();
   }
+
+  /** টেক্সট নরমালাইজ — parser-layout.js-ও একই নিয়ম ব্যবহার করে */
+  P.norm = norm;
 
   /** দুই স্ট্রিংয়ের বাইগ্রাম মিল (০–১) */
   function similarity(a, b) {
@@ -110,11 +121,17 @@
     var hit = closest(CS.CAMERAS, value);
     return hit ? hit.key : null;
   };
-
-  /** quirks: UI-তে দেখানোর জন্য মানব-পাঠ্য লেবেল */
-  P.labelOf = function (list, key) {
-    for (var i = 0; i < list.length; i++) if (list[i].key === key) return list[i].label;
-    return key;
+  P.closestEmotion = function (value) {
+    var hit = closest(CS.EMOTIONS, value);
+    return hit ? hit.key : null;
+  };
+  P.closestAction = function (value) {
+    var hit = closest(CS.ACTIONS, value);
+    return hit ? hit.key : null;
+  };
+  P.closestDirection = function (value) {
+    var hit = closest(CS.DIRECTIONS, value);
+    return hit ? hit.key : null;
   };
 
   /* --------------------------------------------------------------- টেক্সট --- */
@@ -153,21 +170,12 @@
     return { name: name, text: body };
   }
 
-  /* ---------------------------------------------------------- লাইন-দৈর্ঘ্য --- */
-
-  /** §৬: clamp(অক্ষর × 0.085 + 1.5, 2.0, 14.0) */
-  P.lineDuration = function (text) {
-    var chars = String(text || '').replace(/\s+/g, ' ').trim().length;
-    var T = CS.TIMING;
-    return U.clamp(chars * T.charFactor + T.base, T.minLine, T.maxLine);
-  };
-
   /* ---------------------------------------------------------------- পার্স --- */
 
   /**
    * @param {string} script
    * @returns {{blocks:Array, lines:Array, duration:number, characters:Array,
-   *            warnings:Array, scenes:Array, stats:Object}}
+   *            warnings:Array, stats:Object}}
    */
   P.parseScript = function (script) {
     var raw = fullWidthToHalf(String(script || '')).replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '');
@@ -176,7 +184,10 @@
     var state = {
       scene: DEFAULT_SCENE,
       weather: DEFAULT_WEATHER,
-      camera: DEFAULT_CAMERA
+      camera: DEFAULT_CAMERA,
+      emotion: DEFAULT_EMOTION,
+      action: DEFAULT_ACTION,
+      direction: DEFAULT_DIRECTION
     };
 
     var lines = [];
@@ -184,7 +195,7 @@
     var characterOrder = [];
     var seen = {};
     var time = 0;
-    var previousKey = null; // আগের লাইনের দৃশ্য|আবহাওয়া|ক্যামেরা (ব্লক ভাঙার জন্য)
+    var previousKey = null;
 
     for (var i = 0; i < rows.length; i++) {
       var rowNo = i + 1;
@@ -195,70 +206,104 @@
       var cut = extractTags(row);
       var rest = cut.rest;
 
-      // ট্যাগ প্রয়োগ
       var changed = false;
+      var tagged = { emotion: false, action: false, direction: false, scene: false };
+
       for (var t = 0; t < cut.tags.length; t++) {
         var tag = cut.tags[t];
         var kind = tag.kind;
         var isScene = TAG_KINDS.scene.indexOf(kind) !== -1 || (!kind && P.closestScene(tag.value));
         var isWeather = TAG_KINDS.weather.indexOf(kind) !== -1;
         var isCamera = TAG_KINDS.camera.indexOf(kind) !== -1;
+        var isEmotion = TAG_KINDS.emotion.indexOf(kind) !== -1;
+        var isAction = TAG_KINDS.action.indexOf(kind) !== -1;
+        var isDirection = TAG_KINDS.direction.indexOf(kind) !== -1;
 
         if (isScene) {
           var sceneKey = P.closestScene(tag.value);
           if (!sceneKey) {
-            warnings.push({
-              line: rowNo,
-              text: 'দৃশ্য "' + tag.value + '" চেনা যায়নি, আগের দৃশ্য রাখা হয়েছে।'
-            });
+            warnings.push({ line: rowNo, text: 'দৃশ্য “' + tag.value + '” চেনা যায়নি, আগের দৃশ্য রাখা হয়েছে।' });
           } else if (sceneKey !== state.scene) {
             state.scene = sceneKey;
             changed = true;
+            tagged.scene = true;
+            // নতুন দৃশ্যে ভাব/নড়াচড়া আবার ডিফল্টে
+            state.emotion = DEFAULT_EMOTION;
+            state.action = DEFAULT_ACTION;
+            state.direction = DEFAULT_DIRECTION;
           }
         } else if (isWeather) {
           var weatherKey = P.closestWeather(tag.value);
-          if (!weatherKey) {
-            warnings.push({
-              line: rowNo,
-              text: 'আবহাওয়া "' + tag.value + '" চেনা যায়নি, আগের আবহাওয়া রাখা হয়েছে।'
-            });
-          } else {
+          if (!weatherKey) warnings.push({ line: rowNo, text: 'আবহাওয়া “' + tag.value + '” চেনা যায়নি, আগের আবহাওয়া রাখা হয়েছে।' });
+          else {
             if (weatherKey !== state.weather) changed = true;
             state.weather = weatherKey;
           }
         } else if (isCamera) {
           var cameraKey = P.closestCamera(tag.value);
-          if (!cameraKey) {
-            warnings.push({
-              line: rowNo,
-              text: 'ক্যামেরা "' + tag.value + '" চেনা যায়নি, আগের ক্যামেরা রাখা হয়েছে।'
-            });
-          } else {
+          if (!cameraKey) warnings.push({ line: rowNo, text: 'ক্যামেরা “' + tag.value + '” চেনা যায়নি, আগের ক্যামেরা রাখা হয়েছে।' });
+          else {
             if (cameraKey !== state.camera) changed = true;
             state.camera = cameraKey;
           }
+        } else if (isEmotion) {
+          var emotionKey = P.closestEmotion(tag.value);
+          if (!emotionKey) warnings.push({ line: rowNo, text: 'ইমোশন “' + tag.value + '” চেনা যায়নি, আগের ভাব রাখা হয়েছে।' });
+          else {
+            state.emotion = emotionKey;
+            tagged.emotion = true;
+          }
+        } else if (isAction) {
+          var actionKey = P.closestAction(tag.value);
+          if (!actionKey) warnings.push({ line: rowNo, text: 'অ্যাকশন “' + tag.value + '” চেনা যায়নি, আগের নড়াচড়া রাখা হয়েছে।' });
+          else {
+            state.action = actionKey;
+            tagged.action = true;
+          }
+        } else if (isDirection) {
+          var dirKey = P.closestDirection(tag.value);
+          if (!dirKey) warnings.push({ line: rowNo, text: 'দিক “' + tag.value + '” চেনা যায়নি, আগের দিক রাখা হয়েছে।' });
+          else {
+            state.direction = dirKey;
+            tagged.direction = true;
+          }
         } else {
-          warnings.push({
-            line: rowNo,
-            text: 'অচেনা ট্যাগ "' + (tag.rawKind || tag.value) + '" উপেক্ষা করা হয়েছে।'
-          });
+          warnings.push({ line: rowNo, text: 'অচেনা ট্যাগ “' + (tag.rawKind || tag.value) + '” উপেক্ষা করা হয়েছে।' });
         }
       }
 
       if (!rest) continue; // শুধু ট্যাগের লাইন
 
       var speaker = splitSpeaker(rest);
+      var bodyText = speaker ? speaker.text : rest;
+
+      // ট্যাগ না থাকলে সংলাপের শব্দ থেকেই ইমোশন/অ্যাকশন
+      var emotion = state.emotion;
+      var action = state.action;
+      if (!tagged.emotion) {
+        var autoEmotion = P.detectEmotion(bodyText);
+        if (autoEmotion) emotion = autoEmotion;
+      }
+      if (!tagged.action) {
+        var autoAction = P.detectAction(bodyText);
+        if (autoAction) action = autoAction;
+      }
+
       var entry = {
         index: lines.length,
         row: rowNo,
         speaker: speaker ? speaker.name : null,
-        text: speaker ? speaker.text : rest,
+        text: bodyText,
         narration: !speaker,
         scene: state.scene,
         weather: state.weather,
         camera: state.camera,
+        emotion: emotion,
+        action: action,
+        direction: state.direction,
+        explicit: { emotion: tagged.emotion, action: tagged.action, direction: tagged.direction },
         start: 0,
-        dur: P.lineDuration(speaker ? speaker.text : rest),
+        dur: P.lineDuration(bodyText),
         block: -1
       };
 
@@ -289,6 +334,7 @@
           camera: line.camera,
           lines: [],
           cast: [],
+          layout: [],
           start: line.start,
           dur: 0
         };
@@ -297,9 +343,17 @@
       line.block = current.index;
       current.lines.push(line);
       current.dur += line.dur;
-      if (line.speaker && current.cast.indexOf(line.speaker) === -1 && current.cast.length < 2) {
+      if (line.speaker && current.cast.indexOf(line.speaker) === -1 && current.cast.length < MAX_CAST) {
         current.cast.push(line.speaker);
       }
+    });
+
+    // কাস্টের জায়গা/মুখের দিক
+    blocks.forEach(function (b) {
+      b.layout = P.layoutCast(b.cast);
+      b.layout.forEach(function (slot) {
+        slot.flip = slot.pos > 0.5;
+      });
     });
 
     if (!lines.length) {
@@ -324,42 +378,16 @@
   };
 
   function countScenes(blocks) {
-    var seen = {};
+    var seenScene = {};
     var n = 0;
     blocks.forEach(function (b) {
-      if (!seen[b.scene]) {
-        seen[b.scene] = true;
+      if (!seenScene[b.scene]) {
+        seenScene[b.scene] = true;
         n += 1;
       }
     });
     return n;
   }
-
-  /** নির্দিষ্ট সময়ে কোন ব্লক/লাইন (রেন্ডারার ব্যবহার করে) */
-  P.blockAt = function (timeline, t) {
-    var blocks = timeline.blocks;
-    if (!blocks.length) return null;
-    for (var i = 0; i < blocks.length; i++) {
-      var b = blocks[i];
-      if (t < b.start + b.dur - 1e-6) {
-        return { block: b, index: i, local: Math.max(0, t - b.start) };
-      }
-    }
-    var last = blocks[blocks.length - 1];
-    return { block: last, index: blocks.length - 1, local: Math.max(0, t - last.start) };
-  };
-
-  /** নির্দিষ্ট সময়ে চলতে থাকা লাইন (সাবটাইটেল/লিপ-সিঙ্ক) */
-  P.lineAt = function (block, t) {
-    if (!block) return null;
-    for (var i = 0; i < block.lines.length; i++) {
-      var l = block.lines[i];
-      if (t >= l.start - 1e-6 && t < l.start + l.dur - 1e-6) {
-        return { line: l, local: t - l.start, progress: U.inv(l.start, l.start + l.dur, t) };
-      }
-    }
-    return null;
-  };
 
   /** স্ক্রিপ্টে যে চরিত্রগুলো আছে (ক্রম ধরে) */
   P.characterNames = function (timeline) {

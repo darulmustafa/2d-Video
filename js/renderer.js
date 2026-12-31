@@ -1,8 +1,9 @@
 /*!
  * renderer.js — renderFrame(t): একটাই এন্ট্রি পয়েন্ট
  *
- * যা করে: দৃশ্য + ক্যামেরা, চরিত্র বসানো (বলছে স্বাভাবিক, শুনছে ৭০%),
- * আবহাওয়া, বাংলা সাবটাইটেল ঠিক নিচে, আর দৃশ্য বদলে ০.২৫ সেকেন্ডের ফেড।
+ * যা করে: দৃশ্য + ক্যামেরা, চরিত্র বসানো (কেউ ছোট/ঝাপসা হয় না),
+ * অ্যাকশন অনুযায়ী পজিশন ও হাঁটার পথ, একে অপরের দিকে মুখ ও দৃষ্টি,
+ * আবহাওয়া, বাংলা সাবটাইটেল (render-subtitle.js), দৃশ্য বদলের ফেড।
  * ক্যামেরা শুধু দৃশ্য ও চরিত্রে লাগে — সাবটাইটেলে নয়।
  */
 (function (global) {
@@ -10,7 +11,6 @@
 
   var CS = (global.CS = global.CS || {});
   var U = CS.utils;
-  var P = CS.PALETTE;
   var R = (CS.renderer = {});
 
   var state = {
@@ -44,7 +44,6 @@
     }
     state.vignette = null;
     state.vignetteKey = '';
-    // সাইজ বদলালে দৃশ্যের স্থির উপাদান আবার বানাতে হবে
     if (CS.scenes && CS.scenes._clearCache) CS.scenes._clearCache();
     if (state.ctx && U.clearGradients) U.clearGradients(state.ctx);
   };
@@ -74,7 +73,12 @@
 
   /* ------------------------------------------------------------- ক্যামেরা --- */
 
-  function cameraFor(block, local) {
+  /**
+   * @param {Object} block
+   * @param {number} local ব্লকের ভেতরের সময়
+   * @param {Object} focus { pos, action, emotion } — বক্তার জায়গা ও ভাব
+   */
+  function cameraFor(block, local, focus) {
     var W = state.W;
     var H = state.H;
     var dur = Math.max(0.001, block.dur);
@@ -90,68 +94,199 @@
       cam.y = Math.cos(local * 43.3) * H * 0.0025;
       cam.z = 1.02;
     }
+
+    // বক্তার দিকে হালকা স্মুথ ফোকাস-শিফট (কখনো বেশি নয়, ±৩%)
+    if (focus && typeof focus.pos === 'number') {
+      var pull = U.smooth(U.clamp(p * 1.6, 0, 1)) * (focus.talking ? 1 : 0.5);
+      cam.x += (focus.pos - 0.5) * W * 0.06 * pull;
+    }
+
+    // অ্যাকশন/ভাব অনুযায়ী সূক্ষ্ম ক্যামেরা রিঅ্যাকশন
+    if (focus) {
+      if (focus.action === 'run') {
+        cam.x += Math.sin(local * 42) * W * 0.0022;
+        cam.z += 0.01 * Math.abs(Math.sin(local * 9));
+      } else if (focus.emotion === 'angry') {
+        cam.x += Math.sin(local * 26) * W * 0.0016;
+      } else if (focus.emotion === 'surprised') {
+        cam.z += 0.012 * Math.sin(Math.PI * U.clamp(local / 0.5, 0, 1));
+      } else if (focus.action === 'jump') {
+        cam.y -= Math.abs(Math.sin(local * 6)) * H * 0.004;
+      }
+    }
     return cam;
   }
 
   /* -------------------------------------------------------------- চরিত্র --- */
 
-  /** কথা না বলার সময় মুখ বন্ধ, বলার সময় প্রসিডিউরাল ছন্দ (অডিও না থাকলে) */
-  function proceduralMouth(local, lineLocal, seed) {
+  /** কথা না বলার সময় মুখ বন্ধ, বলার সময় ছন্দ (TTS/অডিও না থাকলে) */
+  function proceduralMouth(lineLocal, seed) {
     if (lineLocal < 0.12) return U.clamp(lineLocal / 0.12, 0, 1) * 0.6;
     var s = Math.abs(Math.sin(lineLocal * 9.3 + (seed % 17) * 0.3));
     var gate = 0.55 + 0.45 * Math.abs(Math.sin(lineLocal * 3.1 + 1.1));
     return U.clamp(s * gate, 0, 1);
   }
 
-  function castFor(block) {
-    return block.cast && block.cast.length ? block.cast : null;
+  /** ওই সময়ে এই চরিত্রের সর্বশেষ লাইন (অ্যাকশন/ইমোশন মনে রাখতে) */
+  function lineFor(block, name, t) {
+    var found = null;
+    for (var i = 0; i < block.lines.length; i++) {
+      var l = block.lines[i];
+      if (l.speaker !== name) continue;
+      if (l.start <= t + 1e-6) found = l;
+      else break;
+    }
+    return found;
+  }
+
+  /** আগের ব্লকে এই চরিত্র কোথায় ছিল (হাঁটার শুরু বিন্দু) */
+  function prevPos(timeline, block, name) {
+    if (!timeline || !block) return null;
+    for (var i = block.index - 1; i >= 0; i--) {
+      var b = timeline.blocks[i];
+      for (var j = 0; j < (b.layout || []).length; j++) {
+        if (b.layout[j].name === name) return b.layout[j].pos;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * অ্যাকশন অনুযায়ী চরিত্রের x (০–১)। walk/run/enter/exit-এ easing সহ নড়ে।
+   * একই ফর্মুলা প্রতি ফ্রেমে — তাই প্রিভিউ আর এক্সপোর্ট হুবহু এক।
+   */
+  function slotX(slot, action, local, dur, startPos) {
+    var target = slot.pos;
+    var p = U.clamp(local / Math.max(0.2, dur), 0, 1);
+    if (action === 'enter') {
+      var fromLeft = target < 0.5;
+      var from = fromLeft ? -0.18 : 1.18;
+      return U.lerp(from, target, U.easeOut(U.clamp(local / 1.1, 0, 1)));
+    }
+    if (action === 'exit') {
+      var outLeft = target < 0.5;
+      var to = outLeft ? -0.2 : 1.2;
+      return U.lerp(target, to, U.easeIn(U.clamp((local - (dur - 2)) / 1.6, 0, 1)));
+    }
+    if (action === 'walk' || action === 'run') {
+      var fromWalk = startPos == null ? target : startPos;
+      return U.lerp(fromWalk, target, U.easeInOut(p));
+    }
+    return target;
   }
 
   function drawCast(ctx, block, tAbs, local) {
-    var names = castFor(block);
-    if (!names) return;
+    var timeline = state.timeline;
+    var layout = block.layout && block.layout.length ? block.layout : CS.parser.layoutCast(block.cast);
+    if (!layout || !layout.length) return;
     var W = state.W;
     var H = state.H;
     var hit = CS.parser.lineAt(block, tAbs);
     var speaker = hit && hit.line ? hit.line.speaker : null;
     var lineLocal = hit ? hit.local : 0;
+    var line = hit ? hit.line : null;
     var audioLip = CS.audio && CS.audio.hasAudio && CS.audio.hasAudio();
+    var ttsLevel = CS.audio && CS.audio.getSpeechLevel ? CS.audio.getSpeechLevel() : 0;
     // প্রতিটি দৃশ্যের নিজের মাটির রেখা — পা কখনো পানিতে/ছাদে ভাসে না
     var groundY = H * CS.scenes.groundOf(block.scene);
 
-    for (var i = 0; i < names.length; i++) {
-      var name = names[i];
-      var ch = state.chars[name] || (CS.characters.get ? CS.characters.get(name) : null);
+    var ratio = H / W;
+    var n = layout.length;
+    var base = n > 1 ? (ratio > 1.5 ? 0.315 : ratio > 1.1 ? 0.33 : 0.38) : (ratio > 1.5 ? 0.36 : ratio > 1.1 ? 0.38 : 0.41);
+    var sizeK = n <= 2 ? 1 : n === 3 ? 0.95 : 0.86;
+    if (block.camera === 'zoom') sizeK *= 1.02;
+
+    for (var i = 0; i < n; i++) {
+      var slot = layout[i];
+      var ch = state.chars[slot.name] || (CS.characters.get ? CS.characters.get(slot.name) : null);
       if (!ch) continue;
-      var isSpeaking = speaker === name && !!hit;
-      // উচ্চতা ফ্রেমের উচ্চতার অনুপাতে — ১৬:৯, ১:১, ৪:৫ সবখানে দৃশ্যের আসবাবের সঙ্গে একই সম্পর্ক থাকে
-      // অনুপাত অনুযায়ী ফ্রেমিং: লম্বা রিলসে ছোট, স্কয়ারে বড় — সবখানে দৃশ্যের আসবাবের সাথে মেলে
-      var ratio = H / W;
-      var factor = block.cast.length > 1
-        ? (ratio > 1.5 ? 0.315 : ratio > 1.1 ? 0.33 : 0.38)
-        : (ratio > 1.5 ? 0.35 : ratio > 1.1 ? 0.37 : 0.4);
-      var h = H * factor * (isSpeaking ? 1 : 0.94);
-      var x = block.cast.length > 1 ? W * (i === 0 ? 0.32 : 0.68) : W * 0.5;
+
+      var mine = lineFor(block, slot.name, tAbs) || line;
+      var action = mine ? mine.action || 'idle' : 'idle';
+      var emotion = mine ? mine.emotion || 'neutral' : 'neutral';
+      var isSpeaking = speaker === slot.name && !!hit;
+      if (!isSpeaking && action !== 'walk' && action !== 'run' && action !== 'enter' && action !== 'exit') {
+        action = action === 'sit' ? 'sit' : 'idle';
+      }
+      var lineStart = mine ? mine.start : block.start;
+      var lineDur = mine ? mine.dur : block.dur;
+      var actLocal = Math.max(0, tAbs - lineStart);
+
+      var targetPos = slot.pos;
+      if (isSpeaking && mine && mine.direction && mine.direction !== 'center') {
+        targetPos = CS.parser.posForDirection(mine.direction);
+      }
+      var posX = slotX({ pos: targetPos }, action, actLocal, lineDur, prevPos(timeline, block, slot.name));
+
+      // অন্য চরিত্রের দিকে মুখ ও দৃষ্টি
+      var nearest = null;
+      var bestD = 9;
+      for (var j = 0; j < n; j++) {
+        if (j === i) continue;
+        var d = Math.abs(layout[j].pos - slot.pos);
+        if (d < bestD) {
+          bestD = d;
+          nearest = layout[j];
+        }
+      }
+      var gaze = nearest ? U.clamp((nearest.pos - posX) * 4, -1, 1) : 0;
+      var flip = slot.flip;
+      if (action === 'walk' || action === 'run' || action === 'enter' || action === 'exit') {
+        var moving = posX - (prevPos(timeline, block, slot.name) == null ? posX : prevPos(timeline, block, slot.name));
+        if (action === 'enter') moving = posX > 0 ? 1 : -1;
+        if (action === 'exit') moving = posX < slot.pos ? -1 : 1;
+        flip = moving < -0.001;
+      }
+
+      var h = H * base * sizeK;
+      var x = W * posX;
 
       var open = 0;
       if (isSpeaking) {
-        open = audioLip ? CS.audio.getLipLevel() : proceduralMouth(local, lineLocal, ch.seed);
+        if (audioLip) open = CS.audio.getLipLevel();
+        else if (ttsLevel > 0.02) open = U.clamp(ttsLevel * 1.15, 0, 1);
+        else open = proceduralMouth(lineLocal, ch.seed);
       }
       if (isSpeaking && hit && hit.local > hit.line.dur - 0.15) {
-        // লাইনের শেষে মুখ ধীরে বন্ধ
         open *= U.clamp((hit.line.dur - hit.local) / 0.15, 0, 1);
+      }
+
+      if (isSpeaking) {
+        CS.characters.drawSpeakerGlow(ctx, ch, { x: x, y: groundY, height: h, alpha: 0.9 });
       }
 
       CS.characters.drawCharacter(ctx, ch, {
         x: x,
         y: groundY,
         height: h,
-        time: tAbs * 1.0 + i * 0.7,
+        time: tAbs + i * 0.7,
         talking: isSpeaking && open > 0.05,
         mouthOpen: open,
-        alpha: isSpeaking || !speaker ? 1 : 0.7
+        alpha: 1,
+        flip: flip,
+        action: action,
+        progress: lineDur ? U.clamp(actLocal / lineDur, 0, 1) : 0,
+        emotion: isSpeaking ? emotion : mine ? emotion : 'neutral',
+        gaze: gaze
       });
     }
+  }
+
+  /** ব্লকের বক্তা/ভাব — ক্যামেরা আর সাবটাইটেল দুটোই ব্যবহার করে */
+  function focusFor(block, tAbs) {
+    var hit = CS.parser.lineAt(block, tAbs);
+    var speaker = hit && hit.line ? hit.line.speaker : null;
+    var layout = block.layout || [];
+    var pos = 0.5;
+    for (var i = 0; i < layout.length; i++) {
+      if (layout[i].name === speaker) pos = layout[i].pos;
+    }
+    return {
+      pos: pos,
+      talking: !!speaker,
+      action: hit && hit.line ? hit.line.action : 'idle',
+      emotion: hit && hit.line ? hit.line.emotion : 'neutral'
+    };
   }
 
   /* --------------------------------------------------------------- ব্লক --- */
@@ -166,9 +301,10 @@
     ctx.globalAlpha = U.clamp(alpha, 0, 1);
 
     // ক্যামেরা: দৃশ্য + চরিত্রে লাগে, সাবটাইটেলে নয়
-    var cam = cameraFor(block, local);
+    var cam = cameraFor(block, local, focusFor(block, tAbs));
     ctx.save();
-    ctx.translate(W / 2 + cam.x, H / 2 + cam.y);
+    // পুরো পিক্সেলে সরানো হয় — ক্যাশ করা দৃশ্য-স্তর আর সরাসরি আঁকা হুবহু এক থাকে
+    ctx.translate(Math.round(W / 2 + cam.x), Math.round(H / 2 + cam.y));
     ctx.scale(cam.z, cam.z);
     ctx.translate(-W / 2, -H / 2);
 
@@ -182,115 +318,6 @@
 
     ctx.restore();
   };
-
-  /* --------------------------------------------------------- সাবটাইটেল --- */
-
-  function drawSubtitle(ctx, W, H, hit, block) {
-    var line = hit.line;
-    if (!line) return;
-    var local = hit.local;
-    // প্রথম ফ্রেমেও সাবটাইটেল দেখা যাবে — ফেড-ইন নেই, শুধু শেষে মৃদু ফেড-আউট
-    var appear = 1;
-    var fadeOut = U.clamp((line.dur - local) / 0.12, 0, 1);
-    var alpha = Math.min(appear, fadeOut);
-
-    // নিচে কালো গ্রেডিয়েন্ট স্ক্রিম
-    var scrimTop = H * 0.63;
-    ctx.save();
-    var scrim = ctx.createLinearGradient(0, scrimTop, 0, H);
-    scrim.addColorStop(0, 'rgba(0,0,0,0)');
-    scrim.addColorStop(1, 'rgba(0,0,0,0.62)');
-    ctx.fillStyle = scrim;
-    ctx.fillRect(0, scrimTop, W, H - scrimTop);
-    ctx.restore();
-
-    var fontSize = Math.min(W, H) * 0.045;
-    var maxWidth = W * 0.86;
-    U.setFont(ctx, fontSize, '700');
-    var lines = U.wrapText(ctx, line.text, maxWidth);
-    // খুব বড় সংলাপে ফন্ট ছোট করা (সর্বনিম্ন ৭০%)
-    var guard = 0;
-    while (lines.length > 3 && fontSize > Math.min(W, H) * 0.03 && guard < 12) {
-      fontSize *= 0.94;
-      U.setFont(ctx, fontSize, '700');
-      lines = U.wrapText(ctx, line.text, maxWidth);
-      guard++;
-    }
-
-    var lineHeight = fontSize * 1.42;
-    var bottomPad = H * 0.055;
-    var textBlockH = lines.length * lineHeight;
-    var startY = H - bottomPad - textBlockH + lineHeight * 0.75;
-    var lift = 0;
-
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    ctx.lineJoin = 'round';
-
-    // স্পিকারের নাম — সবুজ, সংলাপের উপরে, পেছনে হালকা কালো ফলক
-    if (line.speaker) {
-      var nameSize = Math.max(fontSize * 0.6, Math.min(W, H) * 0.026);
-      U.setFont(ctx, nameSize, '700');
-      var nameY = startY - lineHeight * 0.78 - H * 0.004;
-      var nameW = ctx.measureText(line.speaker).width;
-      var padX = nameSize * 0.5;
-      ctx.save();
-      ctx.globalAlpha = alpha * 0.55;
-      ctx.fillStyle = 'rgba(8,10,16,0.85)';
-      U.rr(ctx, W / 2 - nameW / 2 - padX, nameY - nameSize * 0.82, nameW + padX * 2, nameSize * 1.5, nameSize * 0.75);
-      ctx.fill();
-      ctx.restore();
-      ctx.fillStyle = P.green;
-      ctx.strokeStyle = 'rgba(0,0,0,0.9)';
-      ctx.lineWidth = Math.max(3, nameSize * 0.2);
-      ctx.strokeText(line.speaker, W / 2, nameY);
-      ctx.fillText(line.speaker, W / 2, nameY);
-    }
-
-    // মূল লেখা — সাদা, কালো আউটলাইন (ব্রাউজারের নিজের বাংলা শেপিং)
-    U.setFont(ctx, fontSize, '700');
-    ctx.strokeStyle = 'rgba(0,0,0,0.9)';
-    ctx.lineWidth = Math.max(4, fontSize * 0.18);
-    ctx.fillStyle = '#ffffff';
-    for (var i = 0; i < lines.length; i++) {
-      var y = startY + i * lineHeight + lift;
-      ctx.strokeText(lines[i], W / 2, y);
-      ctx.fillText(lines[i], W / 2, y);
-    }
-    ctx.restore();
-  }
-
-  /* ------------------------------------------------------------ ভিনিয়েট --- */
-
-  function drawVignette(ctx, W, H) {
-    var key = W + 'x' + H;
-    if (!state.vignette || state.vignetteKey !== key) {
-      var g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.78);
-      g.addColorStop(0, 'rgba(0,0,0,0)');
-      g.addColorStop(1, 'rgba(0,0,0,0.34)');
-      state.vignette = g;
-      state.vignetteKey = key;
-    }
-    ctx.fillStyle = state.vignette;
-    ctx.fillRect(0, 0, W, H);
-  }
-
-  /* -------------------------------------------------------------- ফাঁকা --- */
-
-  function drawEmpty(ctx, W, H) {
-    ctx.fillStyle = U.vgrad(ctx, 0, 0, H, '#14161f', '#242b3d');
-    ctx.fillRect(0, 0, W, H);
-    U.setFont(ctx, Math.round(Math.min(W, H) * 0.045), '700');
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    ctx.fillText('স্ক্রিপ্ট লিখে ভিডিও তৈরি করুন', W / 2, H / 2 - H * 0.02);
-    U.setFont(ctx, Math.round(Math.min(W, H) * 0.028), '400');
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
-    ctx.fillText('[দৃশ্য: নদীর ঘাট] লিখে শুরু করুন', W / 2, H / 2 + H * 0.04);
-  }
 
   /* -------------------------------------------------------------- আঁকা --- */
 
@@ -306,7 +333,7 @@
     ctx.globalAlpha = 1;
 
     if (!tl || !tl.blocks.length) {
-      drawEmpty(ctx, W, H);
+      CS.renderBackdrop.empty(ctx, W, H);
       return;
     }
 
@@ -321,7 +348,6 @@
       var p = U.clamp(at.local / TRANS, 0, 1);
       var ease = p * p * (3 - 2 * p);
       if (transition === 'slide') {
-        // পুরোনো দৃশ্য বাঁ দিকে সরে যায়, নতুনটা ডান থেকে ঢোকে
         ctx.save();
         ctx.translate(-W * ease, 0);
         R.drawBlock(prev, prev.start + prev.dur, 1);
@@ -331,7 +357,6 @@
         R.drawBlock(at.block, time, 1);
         ctx.restore();
       } else if (transition === 'wipe') {
-        // নতুন দৃশ্য বাঁ দিক থেকে পর্দা সরানোর মতো ঢেকে দেয়
         R.drawBlock(prev, prev.start + prev.dur, 1);
         ctx.save();
         ctx.beginPath();
@@ -348,7 +373,7 @@
     }
 
     var hit = CS.parser.lineAt(at.block, time);
-    if (hit) drawSubtitle(ctx, W, H, hit, at.block);
-    drawVignette(ctx, W, H);
+    if (hit && CS.renderSubtitle && CS.renderSubtitle.draw) CS.renderSubtitle.draw(ctx, W, H, hit, at.block);
+    CS.renderBackdrop.vignette(ctx, W, H);
   };
 })(typeof window !== 'undefined' ? window : globalThis);

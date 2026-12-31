@@ -222,13 +222,11 @@
     });
 
     el.transitionSelect.addEventListener('change', function () {
+      state.project.transition = el.transitionSelect.value;
       CS.renderer.setTransition(el.transitionSelect.value);
-      try {
-        global.localStorage.setItem('cartoon-studio-transition-v1', el.transitionSelect.value);
-      } catch (e) {
-        /* চুপচাপ */
-      }
+      scheduleSave();
       CS.player.renderAt(CS.player.getTime());
+      toast('দৃশ্য বদল: ' + CS.parser.labelOf(CS.TRANSITIONS, state.project.transition), 'ok');
     });
 
     el.fpsSelect.addEventListener('change', function () {
@@ -272,19 +270,9 @@
     });
   }
 
-  /** দৃশ্য বদলের পছন্দ (localStorage) প্রয়োগ */
+  /** দৃশ্য বদলের পছন্দ (প্রজেক্টের ভেতরেই সেভ হয়) প্রয়োগ */
   function applyTransition() {
-    var saved = null;
-    try {
-      saved = global.localStorage && global.localStorage.getItem('cartoon-studio-transition-v1');
-    } catch (e) {
-      saved = null;
-    }
-    var valid = false;
-    CS.TRANSITIONS.forEach(function (tr) {
-      if (tr.key === saved) valid = true;
-    });
-    var mode = valid ? saved : CS.DEFAULT_TRANSITION;
+    var mode = state.project && state.project.transition ? state.project.transition : CS.DEFAULT_TRANSITION;
     el.transitionSelect.value = mode;
     CS.renderer.setTransition(mode);
   }
@@ -296,80 +284,14 @@
     el.scriptInput.value = state.project.script;
     el.sizeSelect.value = state.project.size;
     el.fpsSelect.value = String(state.project.fps);
+    applyTransition();
     applySize();
     buildTimeline({ announce: true, toStart: true });
     ST.save(state.project);
   }
 
   function init() {
-    el = {
-      scriptInput: $('scriptInput'),
-      sizeSelect: $('sizeSelect'),
-      fpsSelect: $('fpsSelect'),
-      sizeHint: $('sizeHint'),
-      transitionSelect: $('transitionSelect'),
-      exportInfo: $('exportInfo'),
-      exName: $('exName'),
-      exType: $('exType'),
-      exLength: $('exLength'),
-      exSize: $('exSize'),
-      exNote: $('exNote'),
-      buildBtn: $('buildBtn'),
-      exampleBtn: $('exampleBtn'),
-      charList: $('charList'),
-      charCount: $('charCount'),
-      charEmpty: $('charEmpty'),
-      micBtn: $('micBtn'),
-      micStopBtn: $('micStopBtn'),
-      audioFile: $('audioFile'),
-      ttsBtn: $('ttsBtn'),
-      ttsStopBtn: $('ttsStopBtn'),
-      ttsRefreshBtn: $('ttsRefreshBtn'),
-      ttsVoiceSelect: $('ttsVoiceSelect'),
-      ttsRate: $('ttsRate'),
-      ttsPitch: $('ttsPitch'),
-      ttsRateVal: $('ttsRateVal'),
-      ttsPitchVal: $('ttsPitchVal'),
-      ttsStatus: $('ttsStatus'),
-      musicFile: $('musicFile'),
-      musicClearBtn: $('musicClearBtn'),
-      musicVolume: $('musicVolume'),
-      musicVolVal: $('musicVolVal'),
-      musicInfo: $('musicInfo'),
-      volumeRange: $('volumeRange'),
-      volumeVal: $('volumeVal'),
-      durationNote: $('durationNote'),
-      micMeter: $('micMeter'),
-      micTime: $('micTime'),
-      micWave: $('micWave'),
-      voiceClearBtn: $('voiceClearBtn'),
-      voiceState: $('voiceState'),
-      voiceInfo: $('voiceInfo'),
-      saveJsonBtn: $('saveJsonBtn'),
-      loadJsonInput: $('loadJsonInput'),
-      resetBtn: $('resetBtn'),
-      saveState: $('saveState'),
-      stage: $('stage'),
-      playBtn: $('playBtn'),
-      restartBtn: $('restartBtn'),
-      timeLabel: $('timeLabel'),
-      durationLabel: $('durationLabel'),
-      scrub: $('scrub'),
-      recordBtn: $('recordBtn'),
-      recordStopBtn: $('recordStopBtn'),
-      recordStatus: $('recordStatus'),
-      wcLine: $('wcLine'),
-      wcToggle: $('wcToggle'),
-      recordProgress: $('recordProgress'),
-      recordProgressWrap: $('recordProgressWrap'),
-      downloadLink: $('downloadLink'),
-      timelineList: $('timelineList'),
-      timelineInfo: $('timelineInfo'),
-      sceneTags: $('sceneTags'),
-      formatBadge: $('formatBadge'),
-      statusBadge: $('statusBadge'),
-      toast: $('toast')
-    };
+    el = CS.appElements();
 
     loadProject();
     buildSelects();
@@ -387,6 +309,9 @@
       onStatus: setStatus,
       onLine: function (index, playing) {
         UI.highlightLine(el.timelineList, index, playing);
+      },
+      getChar: function (name) {
+        return name ? state.chars[name] || null : null;
       }
     });
 
@@ -413,7 +338,10 @@
       el: el,
       toast: toast,
       setStatus: setStatus,
-      getTimeline: function () { return state.timeline; }
+      getTimeline: function () { return state.timeline; },
+      getChar: function (name) {
+        return name ? state.chars[name] || null : null;
+      }
     });
     CS.controlsTts.bind();
     CS.renderer.renderFrame(0);

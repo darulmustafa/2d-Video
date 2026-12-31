@@ -170,7 +170,8 @@
         el.wcToggle.addEventListener('change', function () {
           CS.recorder.useWebCodecs = !!el.wcToggle.checked;
           if (el.wcToggle.checked) {
-            CS.webcodecs.canEncodeAvc().then(function (ok) {
+            var size = CS.renderer.getSize();
+            CS.webcodecs.canEncodeAvc(size.w, size.h, Number(el.fpsSelect && el.fpsSelect.value) || CS.DEFAULT_FPS).then(function (ok) {
               if (!ok) {
                 el.wcToggle.checked = false;
                 CS.recorder.useWebCodecs = false;

@@ -268,3 +268,28 @@
   font-weight: 600;
   word-break: break-all;
 }
+
+/* ------------------------------------------------------- অটো ভয়েস টগল --- */
+
+.auto-voice {
+  margin-left: auto;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.auto-voice input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+
+/* --------------------------------------------------- TTS ড্রপডাউন (ডার্ক) --- */
+
+.tts-select optgroup,
+.tts-select option {
+  background: #161b26;
+  color: #e8eef8;
+}
+
+.tts-select optgroup {
+  color: #9fb0c8;
+  font-weight: 600;
+}

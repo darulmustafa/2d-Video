@@ -2,7 +2,7 @@
  * storage.js — localStorage অটো-সেভ + JSON সেভ/লোড
  *
  * কী: cartoon-studio-v1
- * ধরন: { script, size, fps, chars, savedAt }
+ * ধরন: { script, size, fps, transition, chars, savedAt }
  * অন্য কিছুর ওপর ভরসা করে না — ব্রাউজার localStorage বন্ধ থাকলে চুপচাপ ব্যর্থ হয়, অ্যাপ চলতে থাকে।
  */
 (function (global) {
@@ -27,6 +27,11 @@
       : CS.DEFAULT_SIZE;
     var fps = CS.FPS_OPTIONS.indexOf(Number(src.fps)) !== -1 ? Number(src.fps) : CS.DEFAULT_FPS;
     var script = typeof src.script === 'string' ? src.script : CS.DEFAULT_SCRIPT;
+    var transition = CS.TRANSITIONS.some(function (t) {
+      return t.key === src.transition;
+    })
+      ? src.transition
+      : CS.DEFAULT_TRANSITION;
     var chars = {};
     if (src.chars && typeof src.chars === 'object') {
       Object.keys(src.chars).forEach(function (name) {
@@ -46,6 +51,7 @@
       script: script,
       size: size,
       fps: fps,
+      transition: transition,
       chars: chars,
       savedAt: typeof src.savedAt === 'string' ? src.savedAt : null,
       // অডিও ফাইল নিজে সেভ হয় না (বড়), শুধু নামটা মনে রাখা হয় যাতে পরে খুঁজে পাওয়া যায়

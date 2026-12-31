@@ -1,8 +1,8 @@
 /*!
  * recorder.js — MediaRecorder দিয়ে ভিডিও এক্সপোর্ট
  *
- * canvas.captureStream(fps) + (ভয়েস থাকলে) AudioContext-এর MediaStreamDestination ট্র্যাক
- * → MediaRecorder → ব্লব → ডাউনলোড।
+ * canvas.captureStream(0) + ভয়েস/মিউজিকের MediaStreamDestination ট্র্যাক
+ * → MediaRecorder → ব্লব → ডাউনলোড। (WebCodecs চালু থাকলে ফ্রেম ধরে ধরে H.264 MP4)
  * MIME অগ্রাধিকার: MP4 (H.264+AAC) → MP4 → WebM VP9 → WebM VP8 → WebM।
  * রেকর্ডিং রিয়েল-টাইম — ভিডিও যত লম্বা, তত সময় লাগে।
  */
@@ -15,7 +15,8 @@
 
   var supportCache = null;
   REC.busy = false;
-  REC.useWebCodecs = false; // চেকবক্স দিয়ে চালু হয় (পরীক্ষামূলক H.264 পথ) // রেকর্ডিং চলার সময় প্রিভিউ প্লেব্যাক বন্ধ রাখতে
+  // চেকবক্স দিয়ে চালু হয় (পরীক্ষামূলক H.264 পথ)
+  REC.useWebCodecs = false;
 
   function isTypeSupported(mime) {
     if (typeof global.MediaRecorder === 'undefined') return false;
@@ -83,7 +84,7 @@
       detail =
         'এই ব্রাউজারে MP4 রেকর্ডিং নেই, তাই .webm ফাইল ডাউনলোড হবে (ভিডিও ' +
         (codec || 'VP8/VP9') +
-        ')। ইউটিউব WebM নেয়; MP4 চাইলে dukto/ffmpeg দিয়ে রূপান্তর করা যায়।';
+        ')। ইউটিউব WebM নেয়; MP4 চাইলে ffmpeg দিয়ে রূপান্তর করা যায়।';
     }
     return { ok: true, mp4: !!f.mp4, codec: codec || 'ডিফল্ট', text: text, detail: detail };
   };

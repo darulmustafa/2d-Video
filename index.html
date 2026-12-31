@@ -145,6 +145,11 @@
 
         <div class="voice-block tts-block">
           <h3 class="sub-title">ব্রাউজার TTS <span class="pill pill-sm">শুধু প্রিভিউ</span></h3>
+          <label class="check-line">
+            <input type="checkbox" id="ttsAutoVoice" checked />
+            <span>অটো ভয়েস (প্লে করলে বলবে)</span>
+          </label>
+          <p class="mini-hint" id="ttsAutoNote">চালু: ▶️ চাপলে প্রতিটি লাইন নিজে থেকে বলা হবে (শুধু প্রিভিউ)।</p>
           <div class="tts-row">
             <label class="visually-hidden" for="ttsVoiceSelect">TTS ভয়েস</label>
             <select id="ttsVoiceSelect" class="tts-select"></select>
@@ -174,7 +179,7 @@
             </ul>
           </details>
           <div class="warn-note tts-warn">
-            <p>⚠️ <strong>ব্রাউজার TTS-এর অডিও ধরা যায় না।</strong> ভিডিওতে ভয়েস চাইলে নিচের দুটোর একটা ব্যবহার করুন।</p>
+            <p>⚠️ <strong>ব্রাউজার TTS-এর অডিও ধরা যায় না — শুধু লাইভ প্রিভিউতে বাজে।</strong> MP4/WebM এক্সপোর্টে ভয়েস রাখতে মাইক রেকর্ড বা অডিও আপলোড করুন।</p>
             <div class="btn-row">
               <button type="button" class="btn btn-sm js-mic">🎙️ গলা রেকর্ড করুন</button>
               <label class="btn btn-sm file-btn" for="audioFile">🎵 অডিও আপলোড</label>
@@ -218,6 +223,10 @@
           <button type="button" class="btn btn-icon" id="restartBtn" title="শুরু থেকে (R)" aria-label="শুরু থেকে">⏮️</button>
           <span class="time-label"><span id="timeLabel">০:০০</span> / <span id="durationLabel">০:০০</span></span>
           <input type="range" id="scrub" min="0" max="100" step="0.01" value="0" aria-label="টাইমলাইনে যান" />
+          <label class="check-line auto-voice" title="প্লে করলে প্রতিটি লাইন নিজে থেকে বলা হবে (শুধু প্রিভিউ — এক্সপোর্টে যায় না)">
+            <input type="checkbox" id="autoVoiceToggle" checked />
+            <span>অটো ভয়েস</span>
+          </label>
         </div>
 
         <div class="record-bar">
@@ -262,6 +271,9 @@
   <script src="./js/utils.js"></script>
   <script src="./js/utils-paint.js"></script>
   <script src="./js/characters-draw.js"></script>
+  <script src="./js/characters-hair.js"></script>
+  <script src="./js/characters-body.js"></script>
+  <script src="./js/characters-fx.js"></script>
   <script src="./js/characters.js"></script>
   <script src="./js/scenes.js"></script>
   <script src="./js/scenes-village.js"></script>
@@ -270,7 +282,10 @@
   <script src="./js/scenes-home.js"></script>
   <script src="./js/scenes-festive.js"></script>
   <script src="./js/parser.js"></script>
+  <script src="./js/parser-layout.js"></script>
+  <script src="./js/render-backdrop.js"></script>
   <script src="./js/renderer.js"></script>
+  <script src="./js/render-subtitle.js"></script>
   <script src="./js/audio.js"></script>
   <script src="./js/audio-tts.js"></script>
   <script src="./js/audio-music.js"></script>
@@ -284,6 +299,7 @@
   <script src="./js/controls-music.js"></script>
   <script src="./js/controls-tts.js"></script>
   <script src="./js/shortcuts.js"></script>
+  <script src="./js/app-elements.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>
